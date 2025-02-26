@@ -1,0 +1,358 @@
+---
+title: "Semantigories Data Cleaning"
+author: "Channing Hambric"
+date: "2025-01-20"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+
+```{r}
+library(tidyverse)
+library(purrr)
+library(lubridate)
+library(dplyr)
+library(tidyboot)
+```
+
+## Importing raw Semantigories output
+
+```{r}
+#setwd(path)
+#Change paths
+games = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/games.csv")
+fluency = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
+ratings = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
+rat = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/rat.csv") %>% 
+  unite("prompt", c(prompt1, prompt2, prompt3))
+demo = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/demographics.csv")
+```
+
+## Cleaning
+
+```{r}
+#adding category type labels
+fluency<- fluency %>% mutate(category_type = fct_recode(domain, 
+                                    `taxonomic` = "animals", 
+                                    `taxonomic` = "occupations",
+                                    `thematic` = "Things in a classroom",
+                                    `thematic` = "Things at the beach",
+                                    `adhoc` = "Excuses for being late", 
+                                    `adhoc` = "Things you rescue from a burning house"))
+#All fluency data to pull for ratings  
+fluency_unfiltered<-fluency
+
+
+
+#Drop unfinished games
+games = games %>%
+  filter(games$endTime != "null")
+
+#Check if anyone completed the game 2x
+userIds = games %>% group_by(userId) %>% count()
+table(userIds$n)
+
+#Games to drop
+games_drop<- games %>%
+  group_by(userId) %>%
+  slice(-1) %>%
+  ungroup()
+
+#Filtering out subsequent plays
+games<- games %>%
+  group_by(userId) %>%
+  slice(1) %>%
+  ungroup()
+
+#checking counts
+userIds_check = games %>% group_by(userId) %>% count()
+table(userIds_check$n)
+
+#Filtering out subsq plays data
+fluency = fluency %>%
+  filter(!fluency$gameId %in% games_drop$id)
+
+ratings = ratings %>%
+  filter(!ratings$gameId %in% games_drop$id)
+
+rat = rat %>%
+  filter(!rat$gameId %in% games_drop$id)
+
+demo = demo %>%
+  filter(!demo$userId %in% games_drop$userId)
+
+#Only keeping data from users who finished all games
+common_values <- Reduce(intersect,list(games$id,fluency$gameId,rat$gameId,ratings$gameId))
+
+games <- games %>% filter(id %in% common_values)
+fluency <- fluency %>% filter(gameId %in% common_values)
+ratings <- ratings %>% filter(gameId %in% common_values)
+rat <- rat %>% filter(gameId %in% common_values)
+demo <- demo %>% filter(userId %in% games$userId)
+
+
+#Filtering out non native english speakers whose AoL >4
+demo<- demo %>% filter(is.na(ageOfEnglishLearning) | ageOfEnglishLearning <= 4)
+games <- games %>% filter(userId %in% demo$userId)
+fluency <- fluency %>% filter(gameId %in% games$id)
+ratings <- ratings %>% filter(gameId %in% games$id)
+rat <- rat %>% filter(gameId %in% games$id)
+
+#Filter out pilot data
+start_date <- as.Date("2024-09-18")
+games$startTime <- ymd_hms(games$startTime, tz = "UTC")
+fluency$startTime <- ymd_hms(fluency$startTime, tz = "UTC")
+ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
+rat$inputTimeStamp <- ymd_hms(rat$inputTimeStamp, tz = "UTC")
+
+games <- games %>%
+  filter(startTime >= start_date)
+
+fluency <- fluency %>%
+  filter(startTime >= start_date)
+
+ratings <- ratings %>%
+  filter(roundStartTime >= start_date)
+
+rat <- rat %>%
+  filter(inputTimeStamp >= start_date)
+
+demo = demo %>%
+  filter(demo$userId %in% games$userId)
+
+#Check incl dates
+#View(games)
+
+```
+
+## Writing clean files for forager
+```{r}
+#decoupling multi-entry responses
+fluency<- fluency%>%
+  separate_rows(input, sep = ",") %>%
+  na.omit() %>%
+  mutate(length = nchar(input)) %>%  
+  filter(length>1)
+
+#Fixing a couple sep by spaces
+#Not applying to all to not accidentally catch compound words
+fluency_to_fix <- fluency[c(0:4, 8,10),] 
+fluency <- fluency[-c(1:6, 8, 10), ]
+
+fluency_fixed <- fluency_to_fix %>%
+  separate_rows(input, sep = " ")
+
+#rejoining fixed values 
+fluency<-rbind(fluency, fluency_fixed)
+
+#only including games w/ at least 4 entries 
+fluency<- fluency %>% group_by(fluencyId) %>%
+  mutate(entry_count = n()) %>%   
+  ungroup() %>%
+  filter(entry_count>4)%>% 
+  select(-entry_count)
+
+#Writing txt files for Forager
+
+### Write cleaned fluency files for each domain
+fluency$domain <- as.factor(fluency$domain)
+for (level in levels(fluency$domain)) {
+  subset_data <- fluency[fluency$domain == level, ]
+  file_name <- paste0("../forager_semantigories/data/fluency_lists/check_fluency_", level, ".txt")
+  write.table(subset_data, file = file_name, 
+              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)}
+
+#These were then run through evaluate_data pipeline, participants ids noted for those whose resulting list had <4 entries & dropped below
+
+#animals
+animals_fluency <- fluency %>% 
+  filter(domain == "animals") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input) %>%
+  mutate(entry = tolower(entry)) %>% na.omit()
+
+#games to drop: excessive exclusions
+animals_drop <- c(	
+  "0572028a-faa2-459f-9990-cfd51703e9f8",
+  "a712246d-8170-417a-b578-21f3d446ad91",
+  "507532f8-d73b-4bf2-b01a-ca8a2630b068",
+  "4dd9a7a2-f404-4dd9-9fdc-80db9da88344",
+  "ec96d93c-c07f-4f07-be8f-1f5fee23e001",
+  "48f27329-cbed-4494-a0f5-1d19255edef7",
+  "c46e097d-701c-4228-84aa-8e12df2dd3be"
+)
+
+animals_fluency <- animals_fluency %>%
+  filter(!id %in% animals_drop)
+
+write.table(animals_fluency, file = "../forager_semantigories/data/fluency_lists/semantigories_animals_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+#occupations
+occupations_fluency <- fluency %>% 
+  filter(domain == "occupations") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input)%>%
+  mutate(entry = tolower(entry))%>% na.omit()
+
+#excessive exclusions
+occupations_drop<-c("265fa70b-f193-48cc-b4d7-28c5dddb7dab",
+"468d0eef-0770-4901-94af-7c223e9b2c1a",
+"5509dcda-e2f4-4a82-820c-5789bb65efa0",
+"56fb257a-cc7d-4edf-873e-55a15d689a3a",
+"60f7ef6a-7bc7-48bc-a5fe-9ea915ab2ed8",
+"8d53f19f-05fb-4cd0-bfd8-181876d4ac98",
+"938dd498-6bdb-4b0b-9edc-a78bd7b3ec29",
+"b63648de-986c-4c5b-81ca-e286472cbe5f",
+"cd15f62d-ae0c-484b-ae74-cd8dbbc14403",
+"d07cd8b8-f430-4098-bb6a-4e4c5185acbb"
+)
+
+occupations_fluency <- occupations_fluency %>%
+  filter(!id %in% occupations_drop)
+
+write.table(occupations_fluency, file = "../forager/data/fluency_lists/semantigories_occupations_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+#beach
+beach_fluency <- fluency %>% 
+  filter(domain == "Things at the beach") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input)%>%
+  mutate(entry = tolower(entry))%>% na.omit()
+
+#excessive exclusions
+beach_drop<-c("114891cc-56eb-40c8-a4d3-b64df7b035e2",
+"3a925215-c6de-4773-b630-e5f61fc5d0bd",
+"54f230bb-429e-42d0-ba3e-d8a570e1781f",
+"888f95fe-c4b2-47d0-b568-72e9a72499af",
+"938dd498-6bdb-4b0b-9edc-a78bd7b3ec29",
+"aa14ea8b-45eb-4279-b5de-d0fac73116a2",
+"b016b9f8-d20c-44de-8348-24eb5f65e3fa",
+"b9fc3647-241b-4943-b32e-032692a9aae7"
+)
+
+beach_fluency <- beach_fluency %>%
+  filter(!id %in% beach_drop)
+
+write.table(beach_fluency, file = "../forager_semantigories/data/fluency_lists/semantigories_beach_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+#classroom
+classroom_fluency <- fluency %>% 
+  filter(domain == "Things in a classroom") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input)%>%
+  mutate(entry = tolower(entry))%>% na.omit()
+
+#no excessive exclusions
+
+write.table(classroom_fluency, file = "../forager_semantigories/data/fluency_lists/semantigories_classroom_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+#burning home
+burning_home_fluency <- fluency %>% 
+  filter(domain == "Things you rescue from a burning house") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input)%>%
+  mutate(entry = tolower(entry))%>% na.omit()
+
+#excessive exclusions
+burning_home_drop<-c("0738c8f7-97fc-454a-b648-7f8dfb8b2049",
+"0dbb4831-fc32-473a-8c26-a2be5301a39b",
+"2b815207-cfdd-45e5-a590-beb677314626",
+"2cc3ab1f-b0f0-4923-a525-e5a84e53b9f6",
+"38123290-08d3-42af-8bd6-991bbffc7e5c",
+"9048ccfe-4f18-4430-9aeb-8015a36fdfe5",
+"938dd498-6bdb-4b0b-9edc-a78bd7b3ec29",
+"b00dcb13-90f2-431b-a414-da96c987f2d3",
+"b7f17837-cba1-4bef-88ef-b38d81f2397e",
+"c0279dcf-65a0-4323-878a-ec9b17a1a817",
+"cd15f62d-ae0c-484b-ae74-cd8dbbc14403",
+"f74ea987-7eac-48dc-b349-da4196f80e4a",
+"fc102714-451c-4165-bd07-783c21b83687")
+
+burning_home_fluency <- burning_home_fluency %>%
+  filter(!id %in% burning_home_drop)
+
+write.table(burning_home_fluency, file = "../forager_semantigories/data/fluency_lists/semantigories_burning_home_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+#excuses
+excuses_fluency <- fluency %>% 
+  filter(domain == "Excuses for being late") %>% 
+  select(gameId, input)%>%
+  rename(id = gameId, entry = input)%>%
+  mutate(entry = tolower(entry))%>% na.omit()
+
+#excessive exclusions
+excuses_drop<-c("009897ba-18b6-4a05-8e10-a6ed69263ca6",
+"013ab171-d677-4d02-b4e1-0e45e7248a7f",
+"026bc816-5057-4a80-b16e-5a5542c21bd1",
+"05a3c27b-c3f0-4ec0-80c3-97fe3f5a8b56",
+"108192e4-eccf-4c4a-bbe7-fd07ed502baf",
+"11b14e06-e727-435b-8f5e-2cb71c68aa1f",
+"11fe856c-6c28-4e7e-a9f1-b0cb2cc4949d",
+"171412ee-a1c2-45c2-b9fc-ce042ea9efa5",
+"18861ff4-d3bb-4ee8-abc3-a6883bb9b769",
+"1aead0bc-837d-48b7-b156-40af0c0407c5",
+"23b8e799-d2c5-4090-a938-acf8cf3b67ac",
+"25fe9294-48f5-4c92-baf1-238a6b3f3c92",
+"2c179f75-4bac-474a-a3bb-030da8369a69",
+"2d2acd90-b508-49ab-9101-92a3cc28ca78",
+"2e3ac43c-9a16-4946-b751-ad0bed66468b",
+"2fdcfc17-0bb2-46df-89de-d491b46a2b57",
+"3089dc02-7479-4173-b34d-ad22b7b36157",
+"339eabec-5c3d-4d16-9b57-6e1779a26d0d",
+"34c4bd85-43c4-413a-bdc0-000abce1fb2c",
+"3934df6c-22ff-4afa-b066-292c15b834b8",
+"3937be77-b494-4844-9181-b25877117e7e",
+"3d899665-e505-455f-a9aa-ecacbab9b95f",
+"444376fc-c48e-42ee-b45c-a4c05fb39129",
+"46a35c82-cae3-48b6-b87a-8326b0709db5",
+"5592fc5e-ce18-4500-8321-b27fe9ff770e",
+"56875d22-df00-49ad-85c0-d326956112b1",
+"5d930006-e853-4309-8ae3-8e7cdd95f341",
+"686590db-102e-4dd1-ad7d-aaebc5aabbbb",
+"6e0cc501-7bd5-409c-8a05-4f8f7b7e1955",
+"73f53e00-c38a-42b1-84ed-780fd807971b",
+"7809b272-ece3-4d6c-8219-2bf67891eedd",
+"78f1b3a5-3180-48f9-8ec9-0885ee69d26f",
+"81e6413c-ffda-4060-a58b-cca6b98e70e0",
+"8ad10729-10ef-4787-b87b-f60d0907d6bf",
+"8b13d3fb-b1bc-4b0b-88b4-0339cdcc8929",
+"8dfb232a-98d5-4925-9a5a-d3f86672d4b1",
+"8f383bc4-cfb7-44d1-bdf6-8ee4dae8e200",
+"9048ccfe-4f18-4430-9aeb-8015a36fdfe5",
+"989310aa-ec06-4dda-a0f6-47538babb9d8",
+"9a4fa27e-ed1b-4ff9-af43-5b7626e44d6c",
+"9adc7df7-4bca-4afc-be3e-5c50806b7720",
+"a712246d-8170-417a-b578-21f3d446ad91",
+"a8e373e2-8c40-43d8-897e-c052d049c40c",
+"ad80f0d2-a7ba-4500-8be0-a74e05be22a8",
+"af9c608e-b92c-4afc-a9bb-57bcbd1fe934",
+"b00dcb13-90f2-431b-a414-da96c987f2d3",
+"b63648de-986c-4c5b-81ca-e286472cbe5f",
+"b6a3bff1-4f6e-451c-81c7-93260572dc4d",
+"bca569cc-efa5-4d43-aca1-5192d2adbf8f",
+"c5d9e00a-6761-42af-afbe-52ed85cf33ef",
+"c87d195b-a71d-4add-892d-d169a4fa828f",
+"cafc1bf9-ca73-4346-9f89-d094da10b6b6",
+"caff843d-0d4f-4469-839d-e18556694f8b",
+"cd15f62d-ae0c-484b-ae74-cd8dbbc14403",
+"d2804539-b905-4e8b-8cf6-11da9e0ac901",
+"e4ca90c4-a0a8-4e3f-8b4b-3eac51949abc",
+"eaae0fc5-4c06-4935-a3df-e9c5640d5450",
+"ec96d93c-c07f-4f07-be8f-1f5fee23e001",
+"ef52b412-57ba-4bee-92b7-a04db127ea84",
+"f8dddb83-d820-4916-85e9-0d85dbae7fb3",
+"fc102714-451c-4165-bd07-783c21b83687"
+)
+
+excuses_fluency <- excuses_fluency %>%
+  filter(!id %in% excuses_drop)
+
+write.table(excuses_fluency, file = "../forager_semantigories/data/fluency_lists/semantigories_excuses_fluency.txt", 
+            row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+
+```
+
