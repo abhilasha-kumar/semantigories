@@ -204,7 +204,7 @@ fluency_plot <- lexical_analysis_data %>%
     legend.position = 'none',
     plot.title = element_text(size = 20)  
   ) +
-  scale_fill_paletteer_d("LaCroixColoR::CeriseLimon") +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
   coord_flip()  
 
 fluency_plot
@@ -222,7 +222,7 @@ plots_category <- lexical_results %>%
             cov.reduce = range, CI = TRUE) + 
       labs(title = unique(cue),x="fluency score") + 
       guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_manual(values = c("coral","yellowgreen","darkcyan"))+
+      theme_few() + scale_color_manual(values = c("darkcyan","yellowgreen","coral"))+
       theme(aspect.ratio = 1)
     )
   )
@@ -251,33 +251,68 @@ plots_domain <- lexical_results_domain %>%
             cov.reduce = range, CI = TRUE) + 
       labs(title = unique(cue),x="fluency score") + 
       guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_paletteer_d("LaCroixColoR::CeriseLimon")+
+      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
       theme(aspect.ratio = 1)
     )
   )
 
-gridExtra::grid.arrange(
-  plots_domain$emmip_plot[[1]],
-  plots_domain$emmip_plot[[2]],
-  plots_domain$emmip_plot[[3]])
+
+  plots_domain$emmip_plot[[1]]
+  plots_domain$emmip_plot[[2]]
+  plots_domain$emmip_plot[[3]]
 ```
 
 # Model Analyses
 
 ## Best Model for Each Specific Domain
 ```{r}
-#Aggregate sum_nLLs across participants for each model variation in each domain
-model_results = all_models %>%
-  group_by(cattype,domain,model_type,method,param1,param2,param3,full_method,full_model) %>%
-  summarise(sum_nLL = sum(Negative_Log_Likelihood_Optimized)) %>%
-  arrange(sum_nLL) %>%ungroup()%>%
-  group_by(cattype,domain) %>%
-  arrange(sum_nLL) %>%       
-  slice(1) %>% #best fit combo of model+method for each domain (lowest nLL)
-  ungroup() %>%
-  select(domain,full_model,model_type,full_method,sum_nLL)
-#print best models
-kable(model_results)
+
+#Getting N
+just_fluency<-all_indv %>%select(Subject,domain,fluency_score) %>%rename("N"="fluency_score") %>%na.omit() %>%unique()
+# Extract random model's nLL for each Subject x Group
+random_nLL_lookup <- all_models %>%
+  group_by(Subject, domain) %>%
+  filter(model_type == "random") %>%
+  mutate(random_k = 1) %>% 
+  select(Subject, domain, random_k,random_nLLs = Negative_Log_Likelihood_Optimized)
+
+
+#setting up parameter matching
+full_model_data_parameters<-all_models %>%mutate(parameter_link=paste(model_type,method,sep="_"))
+
+#importing parameter counts
+parameters<-read.csv("Semantigories_BIC_Parameters.csv") %>%select(parameter_link,k)
+
+bic <- full_model_data_parameters %>%
+  left_join(just_fluency, by = c("Subject", "domain")) %>%
+  left_join(random_nLL_lookup, by = c("Subject","domain")) %>%  
+  left_join(parameters, by="parameter_link") %>%
+  mutate(
+    optimalBIC = k * log(N) - 2 * Negative_Log_Likelihood_Optimized,
+    randomBIC = random_k * log(N) - 2 * (-random_nLLs))
+
+
+#lowest BIC model per participant & domain
+lowest_bic = bic %>%
+  group_by(Subject,domain) %>%
+  slice_min(optimalBIC)
+
+#Looking at distribution
+lowest_bic %>%
+  ggplot(aes(x = optimalBIC, fill = domain)) + facet_wrap(~domain)+
+  geom_density(fill = "#69b3a2", color = "#e9ecef", alpha = 0.8) +
+  xlim(-600, 0)
+
+
+#median delta BIC
+median_delta_bic = bic %>% 
+  mutate(deltaBIC  = randomBIC - optimalBIC) %>%
+  group_by(domain,full_model) %>%
+  summarise(medianBIC = median(deltaBIC)) %>%
+  arrange(medianBIC) %>%
+  slice(1) %>% 
+  ungroup() 
+kable(median_delta_bic)
 
 ```
 
@@ -285,7 +320,7 @@ kable(model_results)
 ```{r}
 #Filtering full data to only include best model for each domain type
 best_models <- all_models %>%
-  filter(paste(domain, full_model) %in% paste(model_results$domain, model_results$full_model)) %>%
+  filter(paste(domain, full_model) %in% paste(median_delta_bic$domain, median_delta_bic$full_model)) %>%
   group_by(domain)
 
 #Separating out betas
@@ -353,7 +388,7 @@ beta_values %>%
     axis.title.y = element_text(size = 16),  
     legend.key.size = unit(0.5, "lines")  
   ) +
-  scale_fill_paletteer_d("LaCroixColoR::CeriseLimon")
+  scale_fill_paletteer_d("rcartocolor::Temps")
 
 ```
 
@@ -407,14 +442,14 @@ emmeans(domain_switch_numb_lm,pairwise~domain)
 cat_clusters<-emmip(cluster_size_lm, cattype ~ fluency_score, cov.reduce = range, CI = TRUE) + 
   guides(color = guide_legend(title = NULL)) +
   theme_few() +
-  scale_color_manual(values = c("coral","yellowgreen","cadetblue"))+
+  scale_color_manual(values = c("darkcyan","yellowgreen","coral"))+
   labs(
     x = "Fluency Score",
     y = "Predicted Cluster Size") +theme(aspect.ratio=1,legend.position="none")
 
 cat_switches<-emmip(switch_numb_lm, cattype ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
       guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_manual(values = c("coral","yellowgreen","cadetblue"))+
+      theme_few() + scale_color_manual(values = c("darkcyan","yellowgreen","coral"))+
   labs(
     x = "Fluency Score",
     y = "Predicted Number of Switches")+theme(aspect.ratio=1)
@@ -428,14 +463,14 @@ cat_clusters+cat_switches
 domain_clusters<-emmip(domain_cluster_size_lm, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
   guides(color = guide_legend(title = NULL)) +
   theme_few() +
-  scale_color_paletteer_d("LaCroixColoR::CeriseLimon") +
+  scale_color_paletteer_d("rcartocolor::Temps") +
   labs(
     x = "Fluency score",
     y = "Predicted cluster size") +theme(aspect.ratio=.75,legend.position="top")
 
 domain_switches<-emmip(domain_switch_numb_lm, domain ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
       guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_paletteer_d("LaCroixColoR::CeriseLimon")+
+      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
   labs(
     x = "Fluency score",
     y = "Predicted number of switches")+theme(aspect.ratio=.75)
@@ -555,7 +590,7 @@ cluster_plots <- map(plot_configs, ~ {
       legend.position = "top",
       axis.text.x = element_text(angle = 45, hjust = 1)
     ) +
-    scale_fill_manual(values = c("orange", "orchid"))
+    scale_fill_manual(values = c("darkorange", "cadetblue"))
 })
 
 cluster_plots[[1]] + cluster_plots[[2]] + cluster_plots[[3]]
