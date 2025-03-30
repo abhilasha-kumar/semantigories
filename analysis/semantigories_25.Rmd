@@ -213,6 +213,34 @@ fluency_plot
 
 ## Lexical plot by category type
 ```{r}
+#plotting raw values
+cue_labels <- c(
+  `Semantic\nSimilarity` = "Semantic Similarity",
+  `Phonological\nSimilarity` = "Phonological Similarity",
+  `Word\nFrequency` = "Word Frequency"
+)
+
+lexical_raw_plot <- lexical_analysis_data %>%
+  group_by(domain, cue) %>%
+  tidyboot_mean(value, nboot = 100, na.rm = TRUE) %>%
+  mutate(cue = fct_recode(cue, 
+                      `Semantic\nSimilarity` = "semantic", 
+                      `Phonological\nSimilarity` = "phonological",
+                      `Word\nFrequency` = "frequency"),
+         cue = factor(cue, levels = c("Semantic\nSimilarity", 
+                                      "Phonological\nSimilarity", 
+                                      "Word\nFrequency"))) %>%  # Reorder facets
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  facet_wrap(~cue, scales = "free_y", labeller = as_labeller(cue_labels)) +  # Custom facet labels
+  geom_col() +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = NULL, x = "Domain") +  # Remove global y-label since facet labels replace it
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+lexical_raw_plot
+
 #plotting model predictions
 #by category type
 plots_category <- lexical_results %>%
@@ -220,7 +248,7 @@ plots_category <- lexical_results %>%
     emmip_plot = map(model, ~ 
       emmip(.x, cattype ~ fluency_score, 
             cov.reduce = range, CI = TRUE) + 
-      labs(title = unique(cue),x="fluency score") + 
+      labs(title = paste(unique(cue),"similarity"),x="fluency score") + 
       guides(color = guide_legend(title = NULL)) + 
       theme_few() + scale_color_manual(values = c("darkcyan","yellowgreen","coral"))+
       theme(aspect.ratio = 1)
@@ -300,14 +328,13 @@ lowest_bic = bic %>%
 #Looking at distribution
 lowest_bic %>%
   ggplot(aes(x = optimalBIC, fill = domain)) + facet_wrap(~domain)+
-  geom_density(fill = "#69b3a2", color = "#e9ecef", alpha = 0.8) +
-  xlim(-600, 0)
+  geom_density(fill = "#69b3a2", color = "#e9ecef", alpha = 0.8) 
 
 
 #median delta BIC
 median_delta_bic = bic %>% 
   mutate(deltaBIC  = randomBIC - optimalBIC) %>%
-  group_by(domain,full_model) %>%
+  group_by(cattype,domain,full_model) %>%
   summarise(medianBIC = median(deltaBIC)) %>%
   arrange(desc(medianBIC)) %>%
   slice(1) %>% 
@@ -320,12 +347,12 @@ kable(median_delta_bic)
 ```{r}
 #Filtering full data to only include best model for each domain type
 best_models <- all_models %>%
-  filter(paste(domain, full_model) %in% paste(median_delta_bic$domain, median_delta_bic$full_model)) %>%
+  filter(paste(cattype,domain, full_model) %in% paste(median_delta_bic$cattype, median_delta_bic$domain, median_delta_bic$full_model)) %>%
   group_by(domain)
 
 #Separating out betas
 beta_values  = best_models  %>%
-  pivot_longer(names_to = "beta", cols = c(Beta_Frequency, Beta_Phonological, Beta_Semantic))
+  pivot_longer(names_to = "beta", cols = c(Beta_Frequency, Beta_Phonological, Beta_Semantic)) %>%mutate(value = ifelse(is.na(value), 0, value)) #for models without phon beta
 
 
 # Run lm() for each beta type and extract results
@@ -514,7 +541,8 @@ switches_recoded <- best_switches %>%
     "phonological" = "Phonological_Similarity",
     "frequency" = "Frequency_Value"
   ) %>% filter(row_id!=0)%>% #dropping first word of each list
-  pivot_longer(names_to = "cue", cols = c(semantic, phonological, frequency))
+  pivot_longer(names_to = "cue", cols = c(semantic, phonological, frequency)) %>%left_join(just_fluency)%>%
+  rename("fluency_score"="N")
 
 
 ## does cluster/switch designation predict semantic similarity, phonological similarity, and frequency for CATEGORY TYPE
@@ -523,7 +551,7 @@ overall_switch_results <- switches_recoded  %>%
   group_by(cue) %>%                                   
   nest() %>%                                         
  mutate(
-    model = map(data, ~ lmer(value ~ cattype*Switch+(1|Subject), data = .)) 
+    model = map(data, ~ lmer(value ~ cattype*Switch*fluency_score+(1|Subject), data = .)) 
   )
 
 #View results
@@ -541,7 +569,7 @@ switch_results <- switches_recoded  %>%
   group_by(cue) %>%                                   
   nest() %>%                                         
  mutate(
-    model = map(data, ~ lmer(value ~ domain*Switch+(1|Subject), data = .)) 
+    model = map(data, ~ lmer(value ~ domain*Switch*fluency_score+(1|Subject), data = .)) 
   )
 
 #View results
@@ -558,6 +586,28 @@ emmeans(switch_results$model[[2]],pairwise~domain*Switch,simple="Switch",pbkrtes
 
 ## Within cluster vs switch plots
 ```{r}
+
+#quick
+
+plots_switch<-switch_results %>% 
+  mutate(
+    emmip_plot = map(model, ~ 
+      emmip(.x, domain ~ Switch ,  
+            cov.reduce = range, CI = TRUE) +
+      labs(title = "", x = "Switch", y = paste("Estimated", unique(cue)))
+      +scale_colour_paletteer_d("rcartocolor::Temps")  +
+      scale_fill_paletteer_d("rcartocolor::Temps") +
+      theme_few() + 
+      theme(legend.position = "top")))
+
+plots_switch$emmip_plot[[1]]
+plots_switch$emmip_plot[[2]]
+plots_switch$emmip_plot[[3]]
+
+
+
+#Raw values
+
 #configure plots
 plot_configs <- list(
   list(cue = "semantic", value_col = "value", y_label = "Semantic similarity", plot_title = ""),
