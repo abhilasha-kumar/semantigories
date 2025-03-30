@@ -648,6 +648,22 @@ cluster_plots[[1]] + cluster_plots[[2]] + cluster_plots[[3]]
 
 ```
 
+## Looking at correlation of semantics & phonology across domains
+```{r}
+switches_recoded_corr<-switches_recoded %>% pivot_wider(names_from = cue, values_from = value)%>% select(Subject,domain, Fluency_Item,semantic, phonological) %>% na.omit() 
+  ggplot(data=switches_recoded_corr,aes(x = semantic, y = phonological, group = domain, color = domain)) + 
+  theme_few() +  
+  geom_smooth(method = "lm", se = TRUE,size=1) +
+  theme(
+    aspect.ratio = 1,  
+    axis.text.x = element_text( hjust = 1, face = "bold"))+scale_colour_paletteer_d("rcartocolor::Temps")+labs(y = "Phonological Similarity", x = "Semantic Similarity")
+
+
+
+sem_phon_model<-lm(data = switches_recoded_corr, semantic ~ phonological*domain)
+summary(sem_phon_model)
+car::Anova(sem_phon_model)
+```
 
 
 
