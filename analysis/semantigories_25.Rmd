@@ -196,16 +196,11 @@ View(model_summaries)
 fluency_plot <- lexical_analysis_data %>%
   ggplot(aes(x = domain, y = fluency_score, fill = domain)) +
   geom_boxplot(color = "black") +
-  ylim(0, 50) +  
-  labs(y = '', x = "", title = "Fluency score") +
+  ylim(0, 40) +  
+  labs(y = '', x = "", title = "") +
   theme_few() +
-  theme(
-    aspect.ratio = 1.5, axis.text.y = element_text(size = 18),axis.text.x = element_text(size = 18),
-    legend.position = 'none',
-    plot.title = element_text(size = 20)  
-  ) +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  coord_flip()  
+  theme(legend.position="none",axis.text.x = element_text(size = 14, angle = 45, hjust = 1)) +
+  scale_fill_paletteer_d("rcartocolor::Temps") 
 
 fluency_plot
 ```
@@ -232,7 +227,7 @@ lexical_raw_plot <- lexical_analysis_data %>%
                                       "Word\nFrequency"))) %>%  # Reorder facets
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
   facet_wrap(~cue, scales = "free_y", labeller = as_labeller(cue_labels)) +  # Custom facet labels
-  geom_col() +
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
   geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
   labs(y = NULL, x = "Domain") +  # Remove global y-label since facet labels replace it
   theme_few() +
@@ -241,24 +236,6 @@ lexical_raw_plot <- lexical_analysis_data %>%
 
 lexical_raw_plot
 
-#plotting model predictions
-#by category type
-plots_category <- lexical_results %>%
-  mutate(
-    emmip_plot = map(model, ~ 
-      emmip(.x, cattype ~ fluency_score, 
-            cov.reduce = range, CI = TRUE) + 
-      labs(title = paste(unique(cue),"similarity"),x="fluency score") + 
-      guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_manual(values = c("darkcyan","yellowgreen","coral"))+
-      theme(aspect.ratio = 1)
-    )
-  )
-
-gridExtra::grid.arrange(
-  plots_category$emmip_plot[[1]],
-  plots_category$emmip_plot[[2]],
-  plots_category$emmip_plot[[3]])
 ```
 
 ## Lexical plot by domain
@@ -335,8 +312,8 @@ lowest_bic %>%
 median_delta_bic = bic %>% 
   mutate(deltaBIC  = randomBIC - optimalBIC) %>%
   group_by(cattype,domain,full_model) %>%
-  summarise(medianBIC = median(deltaBIC)) %>%
-  arrange(desc(medianBIC)) %>%
+  summarise(mediandeltaBIC = median(deltaBIC)) %>%
+  arrange(desc(mediandeltaBIC)) %>%
   slice(1) %>% 
   ungroup() 
 kable(median_delta_bic)
@@ -486,7 +463,36 @@ cat_clusters+cat_switches
 
 ## Plotting cluster means and number of switches by domain
 ```{r}
-#cluster size
+
+#clusters
+cluster_bar <- best_clusters %>%
+  group_by(domain) %>%
+  tidyboot_mean(Cluster_Size_mean, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg cluster size") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+#switches
+switch_bar <- summary_stats %>%
+  group_by(domain) %>%
+  tidyboot_mean(Number_of_Switches, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg number of switches") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+cluster_bar+switch_bar
+
+
+
+#w/ fluency
 domain_clusters<-emmip(domain_cluster_size_lm, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
   guides(color = guide_legend(title = NULL)) +
   theme_few() +
@@ -500,7 +506,7 @@ domain_switches<-emmip(domain_switch_numb_lm, domain ~ fluency_score, cov.reduce
       theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
   labs(
     x = "Fluency score",
-    y = "Predicted number of switches")+theme(aspect.ratio=.75)
+    y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
 
 domain_clusters+domain_switches+ plot_layout(ncol = 1)
 ```
@@ -615,36 +621,6 @@ plot_configs <- list(
   list(cue = "frequency", value_col = "value", y_label = "Word frequency", plot_title = "")
 )
 
-# Generate plots
-cluster_plots <- map(plot_configs, ~ {
-  switches_recoded %>%
-    filter(cue == .x$cue) %>%
-    mutate(
-      Switch = ifelse(.x$cue == "frequency" & is.na(Switch), "Cluster Transition", Switch),
-      Switch = factor(Switch, levels = c("Within Cluster Transition", "Switch Trial"))
-    ) %>%
-    group_by(domain, Switch) %>%
-    tidyboot_mean(get(.x$value_col), nboot = 1000, na.rm = TRUE) %>%
-    ggplot(aes(fill = Switch, y = empirical_stat, x = domain)) +
-    geom_bar(stat = "identity", position = "dodge") +
-    geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.05, position = position_dodge(0.9)) +
-    labs(
-      title = .x$plot_title,
-      y = .x$y_label,
-      x = "",
-      color = "Domain"
-    ) +
-    theme_few() +
-    theme(
-      aspect.ratio = 1.5,
-      legend.position = "top",
-      axis.text.x = element_text(angle = 45, hjust = 1)
-    ) +
-    scale_fill_manual(values = c("darkorange", "cadetblue"))
-})
-
-cluster_plots[[1]] + cluster_plots[[2]] + cluster_plots[[3]]
-
 
 ```
 
@@ -664,6 +640,183 @@ sem_phon_model<-lm(data = switches_recoded_corr, semantic ~ phonological*domain)
 summary(sem_phon_model)
 car::Anova(sem_phon_model)
 ```
+
+## Ratings
+
+```{r}
+#upload ratings and fluency
+raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
+ratings<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
+
+#filter out pilot data
+start_date <- as.Date("2024-09-18")
+ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
+ratings <- ratings %>%
+  filter(roundStartTime >= start_date)
+
+#get domain labels from fluency
+fluency_tags <- raw_fluency %>%
+  rename("ratedFluencyId" = "fluencyId") %>%
+  select(ratedFluencyId, domain) %>%
+  distinct()
+
+#just self ratings
+ratings_tagged <- ratings %>%
+  filter(ratingType == "self") %>%
+  inner_join(fluency_selected, by = "ratedFluencyId") %>%
+  select(ratedFluencyId, domain, firstWord, secondWord, transition) %>%
+  mutate(
+    firstWord = str_trim(tolower(firstWord)), #convert all to lowercase
+    secondWord = str_trim(tolower(secondWord))
+  ) %>%
+  filter(
+    !is.na(firstWord), !is.na(secondWord), #removing blanks and spaces etc
+    firstWord != "", secondWord != ""
+  ) %>%
+  mutate(Rating_pair = paste(firstWord, secondWord, sep = "_"))
+
+
+#total raters for each domain
+total_raters<- ratings_tagged %>%select(ratedFluencyId,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_raters") 
+
+# tallying total occurrences and ratings for each pair
+ratings_counts <- ratings_tagged %>%
+  group_by(domain, Rating_pair, transition) %>%
+  tally() %>%
+  left_join(total_raters, by = "domain") %>%  # Join total raters for each domain
+  spread(transition, n, fill = 0) %>%
+  group_by(domain, Rating_pair) %>% 
+  mutate(
+    total = `cluster` + `switch`,
+    subjects_produced = sum(total),  #total ratings
+    cluster_ratio = (cluster / subjects_produced),
+    switch_ratio = (switch / subjects_produced),
+    pair_frequency = (subjects_produced / total_raters), # how many produced/rated this pair out of all participants in that domain
+    pair_idio=1-pair_frequency)%>%
+  ungroup() 
+```
+
+## Looking at self-designated clusters
+
+```{r}
+#convert to long format
+ratings_long <- ratings_tagged %>% select(-secondWord,-Rating_pair) %>% rename(Word="firstWord")
+
+#for testing
+#test_subj= ratings_long %>%
+ # distinct(ratedFluencyId) %>%
+ # slice(1:3)
+#ratings_test <- ratings_long %>%
+ # semi_join(test_subj, by = "ratedFluencyId")
+
+#avg cluster size
+cluster_info <- ratings_long %>%
+  group_by(ratedFluencyId, domain) %>%
+  mutate(cluster_group = with(rle(transition), rep(seq_along(values), lengths))) %>%
+  ungroup() %>%
+  filter(transition == "cluster") %>%
+  group_by(ratedFluencyId, domain, cluster_group) %>%
+  summarise(cluster_length = n(), .groups = "drop") %>%
+  group_by(ratedFluencyId, domain) %>%
+  summarise(avg_cluster_size = mean(cluster_length), .groups = "drop")
+
+#switch counts
+switch_counts <- ratings_long %>%
+  filter(transition == "switch") %>%
+  count(ratedFluencyId,domain, name = "numb_switches")
+
+#fluency score
+fluency_scores <- ratings_long %>%
+  count(ratedFluencyId, domain, name = "fluency_score")
+
+# combine all summary stats
+summary_stats <- cluster_info %>%
+  left_join(switch_counts, by = c("ratedFluencyId", "domain")) %>%
+  left_join(fluency_scores, by = c("ratedFluencyId", "domain")) %>%
+  replace_na(list(numb_switches = 0)) %>%
+  mutate(domain = fct_recode(domain,
+    Excuses = "Excuses for being late",
+    Beach = "Things at the beach",
+    Classroom = "Things in a classroom",
+    `Burning Home` = "Things you rescue from a burning house",
+    Animals = "animals",
+    Occupations = "occupations"
+  )) %>%
+  mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
+
+#averages per domain
+avg_domain_stats<-summary_stats %>% 
+  group_by(domain)%>%
+  summarise(
+    average_cluster_size=mean(avg_cluster_size),
+    cluster_size_sd=sd(avg_cluster_size),
+    average_num_switches=mean(numb_switches),
+    num_switches_sd=sd(numb_switches))
+avg_domain_stats
+
+
+#does avg cluster size differ by domain
+cluster_ratings<-lm(data=summary_stats, avg_cluster_size~domain*fluency_score)
+summary(cluster_ratings)
+emmeans(cluster_ratings, pairwise~domain)
+
+#does number of switches differ by domain
+switch_ratings<-lm(data=summary_stats, numb_switches~domain*fluency_score)
+summary(switch_ratings)
+emmeans(switch_ratings, pairwise~domain)
+```
+
+# plots
+```{r}
+
+#just plotting averages
+#cluster size
+cluster_ratings_bar <- summary_stats %>%
+  group_by(domain) %>%
+  tidyboot_mean(avg_cluster_size, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg cluster size - self designated") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+#switches
+switch_ratings_bar <- summary_stats %>%
+  group_by(domain) %>%
+  tidyboot_mean(numb_switches, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg number of switches - self designated") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+cluster_ratings_bar+switch_ratings_bar
+
+
+#clustering w/ fluency score
+
+ratings_clusters<-emmip(cluster_ratings, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
+  guides(color = guide_legend(title = NULL)) +
+  theme_few() +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  labs(
+    x = "Fluency score",
+    y = "Predicted cluster size") +theme(aspect.ratio=.75,legend.position="top")
+
+ratings_switches<-emmip(switch_ratings, domain ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
+      guides(color = guide_legend(title = NULL)) + 
+      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
+  labs(
+    x = "Fluency score",
+    y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
+
+ratings_clusters+ratings_switches
+```
+
 
 
 
