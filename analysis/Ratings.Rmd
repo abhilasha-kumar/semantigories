@@ -1,0 +1,287 @@
+---
+title: "Ratings"
+author: "Channing Hambric"
+date: "2025-05-12"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(ggthemes)
+library(purrr)
+library(ggpubr)
+library(lubridate)
+library(dplyr)
+library(ggplot2)
+library(tidyboot)
+library(gridExtra)
+library(lme4)
+library(emmeans)
+library(data.table)
+library(knitr)
+library(kableExtra)
+library(uuid)
+library(paletteer)
+library(ggh4x)
+library(geomtextpath)
+library(ggbeeswarm)
+library(rcartocolor)
+library(patchwork)
+library(ggridges)
+library(forcats)
+library(broom)
+```
+
+
+## Ratings
+
+```{r}
+
+#DATA PREP
+
+#upload ratings and fluency
+raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
+ratings<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
+
+#filter out pilot data
+start_date <- as.Date("2024-09-18")
+ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
+ratings <- ratings %>%
+  filter(roundStartTime >= start_date)
+
+#get domain labels from fluency
+fluency_tags <- raw_fluency %>%
+  rename("ratedFluencyId" = "fluencyId") %>%
+  select(gameId,ratedFluencyId, domain) %>%
+  distinct()
+
+#just self ratings
+ratings_tagged <- ratings %>%
+  filter(ratingType == "self") %>%
+  inner_join(fluency_tags, by = c("gameId","ratedFluencyId")) %>%
+  select(gameId,ratedFluencyId, domain, firstWord, secondWord, transition) %>%
+  mutate(
+    firstWord = str_trim(tolower(firstWord)), #convert all to lowercase
+    secondWord = str_trim(tolower(secondWord))
+  ) %>%
+  filter(
+    !is.na(firstWord), !is.na(secondWord), #removing blanks and spaces etc
+    firstWord != "", secondWord != ""
+  ) %>%
+  mutate(Rating_pair = paste(firstWord, secondWord, sep = "_"))
+
+#convert to long format
+ratings_long <- ratings_tagged %>% select(-secondWord,-Rating_pair) %>% rename(Word="firstWord")
+#separated out by domain, saved to csvs, ran through evaluate_data
+
+#get list of gameIds and ratedFluencyId
+ids<-ratings_long%>%select(gameId,ratedFluencyId)%>%unique()
+```
+
+
+```{r}
+##CLEANED DATA 
+#exclusions kept to not throw off designations
+#import clean data
+animals_clean<-read.csv("ratings_evaluations/animals_evaluation_results.csv") %>%mutate(domain="Animals")
+occupations_clean<-read.csv("ratings_evaluations/occupations_evaluation_results.csv")%>%mutate(domain="Occupations")
+beach_clean<-read.csv("ratings_evaluations/beach_evaluation_results.csv")%>%mutate(domain="Beach")
+classroom_clean<-read.csv("ratings_evaluations/classroom_evaluation_results.csv")%>%mutate(domain="Classroom")
+excuses_clean<-read.csv("ratings_evaluations/excuses_evaluation_results.csv")%>%mutate(domain="Excuses")
+burning_home_clean<-read.csv("ratings_evaluations/burning_home_evaluation_results.csv")%>%mutate(domain="Burning Home")
+
+#put back into pairs format, double check against original ratings data
+all_ratings <- rbind(animals_clean, occupations_clean, beach_clean, classroom_clean, excuses_clean, burning_home_clean) %>%
+  rename("Switch" = "timepoint") %>%
+  group_by(SID, domain) %>%
+  arrange(SID, row_number()) %>%
+  mutate(
+    Word1 = entry,
+    Word2 = lead(entry)
+  ) %>%
+  filter(!is.na(Word2)) %>%
+  mutate(
+    Pair = ifelse(Word1 < Word2,
+                  paste(Word1, Word2, sep = "_"),  #reorder word pairs so it counts both pair orders
+                  paste(Word2, Word1, sep = "_"))) %>%
+  select(SID, domain, Word1, Word2, Pair, Switch) %>%
+  ungroup()
+
+#total raters for each domain
+total_raters<- all_ratings %>%select(SID,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_raters") 
+
+# tallying total occurrences and ratings for each pair
+ratings_counts <- all_ratings %>%
+  group_by(domain, Pair, Switch) %>%
+  tally() %>%
+  left_join(total_raters, by = "domain") %>%  # Join total raters for each domain
+  spread(Switch, n, fill = 0) %>%
+  group_by(domain, Pair) %>% 
+  mutate(
+    total = `cluster` + `switch`,
+    subjects_produced = sum(total),  #total ratings
+    cluster_ratio = (cluster / subjects_produced),
+    switch_ratio = (switch / subjects_produced),
+    pair_frequency = (subjects_produced / total_raters), # how many produced/rated this pair out of all participants in that domain
+    pair_idio=1-pair_frequency)%>%
+  ungroup() 
+
+
+#indiv idio scores (qvging pair idio per indv)
+subject_idio <- all_ratings %>%
+  select(SID, domain, Pair) %>%
+  left_join(ratings_counts %>% select(domain, Pair, pair_idio), 
+            by = c("domain", "Pair"))
+
+avg_idio_per_subject <- subject_idio %>%
+  group_by(SID, domain) %>%
+  summarise(mean_pair_idio = mean(pair_idio, na.rm = TRUE), .groups = "drop")
+```
+
+
+#Looking at avg transition idio per subject across domains
+
+```{r}
+ggplot(avg_idio_per_subject%>%mutate(domain = factor(domain, levels = c(
+    "Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"
+  ))), aes(x = mean_pair_idio, fill = domain)) +
+  geom_density(alpha = 0.5) +
+  xlim(0.85, 1.0) +
+  labs(
+    title = "",
+    x = "Avg Pair Idiosyncrasy Per Subject in Each Domain",
+    y = "Density"
+  ) +
+  theme_few() +facet_wrap(~domain)
+  theme(legend.title = element_blank())
+
+```
+
+
+
+## Looking at self-designated cluster size & number of switches - IN PROGRESS
+
+```{r}
+
+#for testing
+#test_subj= ratings_long %>%
+ # distinct(ratedFluencyId) %>%
+ # slice(1:3)
+#ratings_test <- ratings_long %>%
+ # semi_join(test_subj, by = "ratedFluencyId")
+
+ratings_long_clean <- all_ratings %>% select(-Word2,-Pair) %>% rename(Word="Word1")
+#avg cluster size
+cluster_info <- ratings_long_clean %>%
+  group_by(SID, domain) %>%
+  mutate(cluster_group = with(rle(Switch), rep(seq_along(values), lengths))) %>%
+  ungroup() %>%
+  filter(Switch == "cluster") %>%
+  group_by(SID, domain, cluster_group) %>%
+  summarise(cluster_length = n(), .groups = "drop") %>%
+  group_by(SID, domain) %>%
+  summarise(avg_cluster_size = mean(cluster_length), .groups = "drop")
+
+#switch counts
+switch_counts <- ratings_long_clean %>%
+  filter(Switch == "switch") %>%
+  count(SID,domain, name = "numb_switches")
+
+#fluency score
+fluency_scores <- ratings_long_clean %>%
+  count(SID, domain, name = "fluency_score")
+
+# combine all summary stats
+summary_stats <- cluster_info %>%
+  left_join(switch_counts, by = c("SID", "domain")) %>%
+  left_join(fluency_scores, by = c("SID", "domain")) 
+
+#averages per domain
+avg_domain_stats<-summary_stats %>% 
+  group_by(domain)%>%
+  summarise(
+    average_cluster_size=mean(avg_cluster_size),
+    cluster_size_sd=sd(avg_cluster_size),
+    average_num_switches=mean(numb_switches),
+    num_switches_sd=sd(numb_switches))
+avg_domain_stats
+
+
+#does avg cluster size differ by domain
+cluster_ratings<-lm(data=summary_stats, avg_cluster_size~domain*fluency_score)
+summary(cluster_ratings)
+emmeans(cluster_ratings, pairwise~domain)
+
+#does number of switches differ by domain
+switch_ratings<-lm(data=summary_stats, numb_switches~domain*fluency_score)
+summary(switch_ratings)
+emmeans(switch_ratings, pairwise~domain)
+
+#import model designated (domain best fit)
+model_predicted_switches<-read.csv("best_switches.csv")%>%mutate(origin="model_predicted")%>%
+  rename(gameId="Subject",Word="Fluency_Item",Switch="Switch_Value")%>%
+  left_join(ids,by=c("gameId"))%>%
+  select(gameId,ratedFluencyId,domain,Word,Switch,origin)
+
+
+###SO THIS IS HAVING TROUBLE JOINING, LIKELY BECAUSE OF ITEMS DROPPED IN EVALUATE DATA--THINK ABOUT SOLUTION
+
+#combine
+#both_switches<-rbind(model_predicted_switches, ratings_long_clean) %>%
+
+```
+
+# Plots
+```{r}
+#just plotting averages
+#cluster size
+cluster_ratings_bar <- summary_stats %>%
+  group_by(domain) %>%
+  tidyboot_mean(avg_cluster_size, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg cluster size - self designated") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+#switches
+switch_ratings_bar <- summary_stats %>%
+  group_by(domain) %>%
+  tidyboot_mean(numb_switches, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "avg number of switches - self designated") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+
+cluster_ratings_bar+switch_ratings_bar
+
+
+#clustering w/ fluency score
+
+ratings_clusters<-emmip(cluster_ratings, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
+  guides(color = guide_legend(title = NULL)) +
+  theme_few() +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  labs(
+    x = "Fluency score",
+    y = "Predicted cluster size") +theme(aspect.ratio=.75,legend.position="top")
+
+ratings_switches<-emmip(switch_ratings, domain ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
+      guides(color = guide_legend(title = NULL)) + 
+      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
+  labs(
+    x = "Fluency score",
+    y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
+
+ratings_clusters+ratings_switches
+```
+
+
+
+

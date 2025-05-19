@@ -477,7 +477,7 @@ cluster_bar <- best_clusters %>%
   theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
 
 #switches
-switch_bar <- summary_stats %>%
+switch_bar <- best_clusters %>%
   group_by(domain) %>%
   tidyboot_mean(Number_of_Switches, nboot = 100, na.rm = TRUE) %>%
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
@@ -517,6 +517,9 @@ domain_clusters+domain_switches+ plot_layout(ncol = 1)
 best_switches <- all_switches %>%
   filter(paste(domain, full_method) %in% paste(best_models$domain, best_models$full_method)) %>%
   mutate(Switch_Value = if_else(Switch_Value == 2, 1, Switch_Value))
+
+#save to use for ratings analysis
+#write.csv(best_switches,"best_switches.csv")
 
 #Calculate item_no consistently in all_lexical to use in joining
 items_lexical_data <- all_lexical %>%

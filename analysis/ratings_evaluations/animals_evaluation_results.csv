@@ -19,6 +19,7 @@ SID,entry,timepoint
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,zebra,switch
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,panda bear,cluster
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,polar bear,cluster
+7f95de67-65f9-4ccd-ad6f-06499661aa7f,black,cluster
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,black bear,cluster
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,brown bear,switch
 7f95de67-65f9-4ccd-ad6f-06499661aa7f,giraffe,switch
@@ -133,6 +134,7 @@ f8fce4da-b024-4508-89a6-f2b45bd89e02,chicken,cluster
 f8fce4da-b024-4508-89a6-f2b45bd89e02,goat,cluster
 f8fce4da-b024-4508-89a6-f2b45bd89e02,cow,cluster
 f8fce4da-b024-4508-89a6-f2b45bd89e02,horse,switch
+f8fce4da-b024-4508-89a6-f2b45bd89e02,garret,switch
 09e7144c-754c-46b1-85fe-81e0dbad9e45,dog,cluster
 09e7144c-754c-46b1-85fe-81e0dbad9e45,cat,cluster
 09e7144c-754c-46b1-85fe-81e0dbad9e45,lion,switch
@@ -160,6 +162,7 @@ d7279c14-72c4-4f1a-b7fe-fdbc259c0e45,pig,switch
 d7279c14-72c4-4f1a-b7fe-fdbc259c0e45,fish,switch
 d7279c14-72c4-4f1a-b7fe-fdbc259c0e45,bat,switch
 d7279c14-72c4-4f1a-b7fe-fdbc259c0e45,groundhog,switch
+6342c829-4ad4-402b-ac7e-c62d424aeb67,dog cat,cluster
 6342c829-4ad4-402b-ac7e-c62d424aeb67,cat,cluster
 6342c829-4ad4-402b-ac7e-c62d424aeb67,mole,cluster
 6342c829-4ad4-402b-ac7e-c62d424aeb67,rat,cluster
@@ -540,12 +543,14 @@ ad099fc4-e157-47cb-8a3c-ce8d3b083cd7,spider,switch
 60def712-ef96-4316-ba6a-8ec70e72a68f,porpoise,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,orca,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,starfish,cluster
+60def712-ef96-4316-ba6a-8ec70e72a68f,spongebob,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,squirrel,switch
 60def712-ef96-4316-ba6a-8ec70e72a68f,kiwi,switch
 60def712-ef96-4316-ba6a-8ec70e72a68f,penguin,switch
 60def712-ef96-4316-ba6a-8ec70e72a68f,earthworm,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,snake,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,tsetse fly,cluster
+60def712-ef96-4316-ba6a-8ec70e72a68f,andy dick,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,hyena,cluster
 60def712-ef96-4316-ba6a-8ec70e72a68f,llama,cluster
 45bfebfa-91ec-45e6-ac2b-45853cdb7cf9,zebra,switch
@@ -833,6 +838,7 @@ ecf4911f-1c9e-45a9-949c-09565ff0a470,dog,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,dog,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,fish,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,koi,cluster
+4a0c875e-2d33-439b-abc0-c319fdf8aefb,nishikigoi,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,beta fish,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,lizard,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,monitor,switch
@@ -841,6 +847,7 @@ ecf4911f-1c9e-45a9-949c-09565ff0a470,dog,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,bird,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,dinosaur,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,velociraptor,cluster
+4a0c875e-2d33-439b-abc0-c319fdf8aefb,utahraptor,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,bison,cluster
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,bull,switch
 4a0c875e-2d33-439b-abc0-c319fdf8aefb,fish,cluster
@@ -1051,6 +1058,7 @@ b2cd1834-efd0-4721-87d1-5c20a6da794a,walrus,cluster
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,dogs,switch
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,cat,switch
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,bird,cluster
+c153ff81-9d4a-4b7c-9a96-3b05c9152470,canaries,switch
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,pig,cluster
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,goats,cluster
 c153ff81-9d4a-4b7c-9a96-3b05c9152470,sheep,switch
@@ -1325,6 +1333,8 @@ db85bbce-a38f-4e76-8eb5-44bad9d1d777,platypus,switch
 db85bbce-a38f-4e76-8eb5-44bad9d1d777,alligator,switch
 db85bbce-a38f-4e76-8eb5-44bad9d1d777,panda,switch
 db85bbce-a38f-4e76-8eb5-44bad9d1d777,pony,switch
+9d1c671e-8f43-4578-b7c8-da4cef27262a,"cow, cat, dog, duck, monkey,",cluster
+9d1c671e-8f43-4578-b7c8-da4cef27262a,"cheetah,lion,tiger,panther, elephant",cluster
 cd08ea01-9f94-422a-bb60-7951904e20d9,dog,cluster
 cd08ea01-9f94-422a-bb60-7951904e20d9,cat,switch
 cd08ea01-9f94-422a-bb60-7951904e20d9,monkey,cluster
@@ -1606,6 +1616,7 @@ d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,cow,switch
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,parrot,switch
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,leech,switch
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,poodle,cluster
+d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,chiwawa,switch
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,tortoise,switch
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,dolphin,cluster
 d5f51bfd-fc1e-4bb0-b3ca-52f9f3a712c1,whale,cluster
@@ -1731,18 +1742,25 @@ fb88d472-e5cd-402c-8009-869f46d7c2ea,beaver,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,pig,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,cows,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,horse,switch
+8ebf131e-ecb8-4065-8087-850549d489e9,eating all the dogs,switch
+8ebf131e-ecb8-4065-8087-850549d489e9,eating all the cats,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,eagle,cluster
 8ebf131e-ecb8-4065-8087-850549d489e9,eagle,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,penguin,switch
 8ebf131e-ecb8-4065-8087-850549d489e9,sheep,cluster
+8ebf131e-ecb8-4065-8087-850549d489e9,ole mcdonald,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,dogs,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,cat,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,bear,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,foxes,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,coyote,cluster
+d5d7c96a-fa69-436e-8000-1de02253419c,fur,cluster
+d5d7c96a-fa69-436e-8000-1de02253419c,teeth,switch
+d5d7c96a-fa69-436e-8000-1de02253419c,wild,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,elephant,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,lions,cluster
 d5d7c96a-fa69-436e-8000-1de02253419c,tiger,cluster
+d5d7c96a-fa69-436e-8000-1de02253419c,nose,switch
 dff961bc-947a-468b-8561-389643054847,cat,cluster
 dff961bc-947a-468b-8561-389643054847,dog,switch
 dff961bc-947a-468b-8561-389643054847,zebra,switch
@@ -1972,6 +1990,9 @@ e3ecc47e-bebf-4379-91dd-1bef3e8cfde5,opossum,cluster
 3ab16507-a9b9-4a15-b291-cb985376f427,fish,cluster
 3ab16507-a9b9-4a15-b291-cb985376f427,parrot,cluster
 3ab16507-a9b9-4a15-b291-cb985376f427,chicken,cluster
+a894b099-d6e2-42ca-abc3-c3ec06b2b905,nature,cluster
+a894b099-d6e2-42ca-abc3-c3ec06b2b905,biology,cluster
+a894b099-d6e2-42ca-abc3-c3ec06b2b905,evolution,switch
 a894b099-d6e2-42ca-abc3-c3ec06b2b905,dogs,cluster
 a894b099-d6e2-42ca-abc3-c3ec06b2b905,cat,cluster
 a894b099-d6e2-42ca-abc3-c3ec06b2b905,bear,cluster
@@ -2759,6 +2780,7 @@ b1e49692-f9f1-4756-8bd5-bbb193ec9dd5,spider,switch
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,tiger,switch
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,bear,cluster
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,cub,cluster
+1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,puppies,switch
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,bunny,cluster
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,rabbit,switch
 1ff42a19-c9ac-46b2-aa7c-0cb64ac10bd6,snake,switch
@@ -2920,6 +2942,9 @@ f3086695-cbd2-4b8f-a1a7-a8552cfcc8a5,ferret,cluster
 25e43f33-a606-445b-baa4-45a29e56c76e,peacock,switch
 25e43f33-a606-445b-baa4-45a29e56c76e,elephant,cluster
 25e43f33-a606-445b-baa4-45a29e56c76e,zebra,switch
+c1e4e099-9547-4aac-9ffa-54964449324d,tiger bear cat,cluster
+c1e4e099-9547-4aac-9ffa-54964449324d,dog cheetah graffiti,cluster
+c1e4e099-9547-4aac-9ffa-54964449324d,elephant monkey pig,cluster
 d07f1802-7a80-4d95-b88c-5bf60cfbc17c,giraffe,switch
 d07f1802-7a80-4d95-b88c-5bf60cfbc17c,dog,cluster
 d07f1802-7a80-4d95-b88c-5bf60cfbc17c,cat,switch
@@ -2959,8 +2984,10 @@ d07f1802-7a80-4d95-b88c-5bf60cfbc17c,goat,cluster
 983648d6-b636-4748-90a2-9759694095e1,snow leopard,cluster
 983648d6-b636-4748-90a2-9759694095e1,panther,cluster
 983648d6-b636-4748-90a2-9759694095e1,man,cluster
+983648d6-b636-4748-90a2-9759694095e1,forest cat,cluster
 983648d6-b636-4748-90a2-9759694095e1,ragdoll cat,cluster
 983648d6-b636-4748-90a2-9759694095e1,dog,cluster
+983648d6-b636-4748-90a2-9759694095e1,pekinese,cluster
 983648d6-b636-4748-90a2-9759694095e1,puppy,cluster
 983648d6-b636-4748-90a2-9759694095e1,kitten,switch
 983648d6-b636-4748-90a2-9759694095e1,hen,cluster
@@ -3581,8 +3608,10 @@ f4796d60-e869-43ac-9406-2cb6922c371f,snake,switch
 f4796d60-e869-43ac-9406-2cb6922c371f,fox,cluster
 f4796d60-e869-43ac-9406-2cb6922c371f,fennec fox,cluster
 f4796d60-e869-43ac-9406-2cb6922c371f,red fox,cluster
+f4796d60-e869-43ac-9406-2cb6922c371f,marble fox,switch
 f4796d60-e869-43ac-9406-2cb6922c371f,squirrel,cluster
 f4796d60-e869-43ac-9406-2cb6922c371f,deer,switch
+f4796d60-e869-43ac-9406-2cb6922c371f,ball python,cluster
 f4796d60-e869-43ac-9406-2cb6922c371f,gecko,switch
 f4796d60-e869-43ac-9406-2cb6922c371f,cockroach,cluster
 f4796d60-e869-43ac-9406-2cb6922c371f,spider,cluster
@@ -3605,6 +3634,7 @@ f4796d60-e869-43ac-9406-2cb6922c371f,tiger,cluster
 458c35cb-7664-475a-894c-8ec88ec661f5,mole,switch
 458c35cb-7664-475a-894c-8ec88ec661f5,rat,cluster
 458c35cb-7664-475a-894c-8ec88ec661f5,racoon,switch
+e382aab4-eeaa-4569-855c-1df936fe06ad,cows hogs horses chaicken,cluster
 e382aab4-eeaa-4569-855c-1df936fe06ad,horse,switch
 e382aab4-eeaa-4569-855c-1df936fe06ad,dogs,cluster
 e382aab4-eeaa-4569-855c-1df936fe06ad,cat,cluster
@@ -3790,6 +3820,7 @@ fbfef229-453c-4948-8a58-8a846416d4e7,ape,switch
 7f94d90e-be49-41af-9479-9e045673e2df,fish,cluster
 7f94d90e-be49-41af-9479-9e045673e2df,whale,cluster
 7f94d90e-be49-41af-9479-9e045673e2df,dolphin,cluster
+459b70d5-64cc-4a29-b300-67ff66f1897d,pet,cluster
 459b70d5-64cc-4a29-b300-67ff66f1897d,dog,cluster
 459b70d5-64cc-4a29-b300-67ff66f1897d,cat,switch
 459b70d5-64cc-4a29-b300-67ff66f1897d,gerbil,switch
@@ -4150,9 +4181,12 @@ cd6551ea-518a-499c-a83f-7828f63f74ac,horse,cluster
 cd6551ea-518a-499c-a83f-7828f63f74ac,cow,cluster
 cd6551ea-518a-499c-a83f-7828f63f74ac,pig,cluster
 cd6551ea-518a-499c-a83f-7828f63f74ac,sheep,switch
+c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,pets,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,dogs,switch
+c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,zoo,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,monkeys,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,snake,cluster
+c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,water,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,fish,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,bird,cluster
 c3dda9d2-d9ba-4c11-a8ba-c06e149332b0,cat,switch
@@ -4245,6 +4279,7 @@ e84b7b5c-bce8-4a17-9a74-0113497285a2,monkey,switch
 e84b7b5c-bce8-4a17-9a74-0113497285a2,lion,switch
 e84b7b5c-bce8-4a17-9a74-0113497285a2,bird,switch
 e84b7b5c-bce8-4a17-9a74-0113497285a2,giraffe,switch
+e84b7b5c-bce8-4a17-9a74-0113497285a2,jumping spider,switch
 e84b7b5c-bce8-4a17-9a74-0113497285a2,goat,cluster
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,cow,cluster
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,pig,switch
@@ -4259,6 +4294,7 @@ e84b7b5c-bce8-4a17-9a74-0113497285a2,goat,cluster
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,lion,switch
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,wolf,switch
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,tiger,cluster
+1c5d48af-1075-4d00-a910-dd8abb35a7f7,bengal,cluster
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,panther,switch
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,hippo,switch
 1c5d48af-1075-4d00-a910-dd8abb35a7f7,elephant,switch
@@ -4305,6 +4341,7 @@ da18a016-421f-4acc-91a8-906b9adc9836,tiger,cluster
 da18a016-421f-4acc-91a8-906b9adc9836,ape,cluster
 2ace78e9-3098-467b-be4f-5e2c006cfd06,cat,cluster
 2ace78e9-3098-467b-be4f-5e2c006cfd06,dog,switch
+2ace78e9-3098-467b-be4f-5e2c006cfd06,pic,switch
 2ace78e9-3098-467b-be4f-5e2c006cfd06,cow,cluster
 2ace78e9-3098-467b-be4f-5e2c006cfd06,pig,switch
 2ace78e9-3098-467b-be4f-5e2c006cfd06,gorilla,cluster
@@ -5029,6 +5066,7 @@ b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,duck,switch
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,tiger,cluster
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,lion,cluster
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,jaguar,switch
+b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,cuddle fish,cluster
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,beta fish,switch
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,monkey,switch
 b51e6b67-ae49-4b4d-9134-a4bab66cd7cc,hippo,switch
@@ -5255,6 +5293,7 @@ aae6934e-4e2b-4375-91f2-50705d46de16,monkey,switch
 aae6934e-4e2b-4375-91f2-50705d46de16,fish,cluster
 aae6934e-4e2b-4375-91f2-50705d46de16,shark,cluster
 aae6934e-4e2b-4375-91f2-50705d46de16,dolphin,cluster
+aae6934e-4e2b-4375-91f2-50705d46de16,coral reef,switch
 aae6934e-4e2b-4375-91f2-50705d46de16,sloth,switch
 aae6934e-4e2b-4375-91f2-50705d46de16,panda,switch
 aae6934e-4e2b-4375-91f2-50705d46de16,polar bear,cluster
@@ -5517,6 +5556,7 @@ ff66a36e-7dcb-4979-8a38-2a253e2d53f7,rabbit,switch
 ff66a36e-7dcb-4979-8a38-2a253e2d53f7,bird,switch
 ff66a36e-7dcb-4979-8a38-2a253e2d53f7,chameleon,switch
 ff66a36e-7dcb-4979-8a38-2a253e2d53f7,frog,switch
+7de9c05f-ce20-46af-be4c-2c10c1c19966,dog cat mouse deer racoon snake fox squirrel birds,cluster
 7de9c05f-ce20-46af-be4c-2c10c1c19966,dog,cluster
 7de9c05f-ce20-46af-be4c-2c10c1c19966,cat,cluster
 277f4471-93de-437e-9e82-192339cfc927,dog,switch
@@ -5675,10 +5715,14 @@ a781d2ec-b321-45d2-86d7-0ed8f179490d,hyena,cluster
 a781d2ec-b321-45d2-86d7-0ed8f179490d,wildebeest,switch
 a781d2ec-b321-45d2-86d7-0ed8f179490d,skunk,cluster
 a781d2ec-b321-45d2-86d7-0ed8f179490d,beaver,switch
+604c3cab-60bc-4cbf-95ea-b1b4be716185,fur,switch
 604c3cab-60bc-4cbf-95ea-b1b4be716185,louse,switch
 604c3cab-60bc-4cbf-95ea-b1b4be716185,pig,switch
+604c3cab-60bc-4cbf-95ea-b1b4be716185,silent,switch
 604c3cab-60bc-4cbf-95ea-b1b4be716185,saury,switch
 604c3cab-60bc-4cbf-95ea-b1b4be716185,hound,switch
+604c3cab-60bc-4cbf-95ea-b1b4be716185,tall,cluster
+604c3cab-60bc-4cbf-95ea-b1b4be716185,spotted,switch
 604c3cab-60bc-4cbf-95ea-b1b4be716185,striper,cluster
 604c3cab-60bc-4cbf-95ea-b1b4be716185,pony,cluster
 de5911c6-6319-4400-840d-a18fb3b43b36,dog,cluster
@@ -5825,6 +5869,7 @@ c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,bear,switch
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,giraffe,switch
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,dolphin,cluster
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,fish,switch
+c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,possossum,switch
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,alligator,switch
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,bird,switch
 c6b2a9eb-f9a4-454a-ada6-3ab8a5bde8c7,whale,switch
@@ -5878,6 +5923,7 @@ dc61c6c0-4488-4816-9a35-ecd26784b23b,hawk,switch
 dc61c6c0-4488-4816-9a35-ecd26784b23b,monkey,switch
 dc61c6c0-4488-4816-9a35-ecd26784b23b,goose,switch
 dc61c6c0-4488-4816-9a35-ecd26784b23b,lion,switch
+dc61c6c0-4488-4816-9a35-ecd26784b23b,mariner,cluster
 dc61c6c0-4488-4816-9a35-ecd26784b23b,cardinal,switch
 dc61c6c0-4488-4816-9a35-ecd26784b23b,gorilla,switch
 dc61c6c0-4488-4816-9a35-ecd26784b23b,giraffe,switch
@@ -5932,6 +5978,11 @@ b025db00-306d-489e-9cda-8d08b50dd965,kangaroo,switch
 2e636922-83cc-4caa-8567-3a7ca2a5ed58,black bear,cluster
 2e636922-83cc-4caa-8567-3a7ca2a5ed58,grizzly,switch
 2e636922-83cc-4caa-8567-3a7ca2a5ed58,puma,cluster
+0d4bf555-e553-4e41-a401-5a8bcb7131cb,"hippopotamus, rhinosaurus, pig",cluster
+0d4bf555-e553-4e41-a401-5a8bcb7131cb,"penguin, narwhal, polar bear",switch
+0d4bf555-e553-4e41-a401-5a8bcb7131cb,"cat, dog, guinea pig",switch
+0d4bf555-e553-4e41-a401-5a8bcb7131cb,"bird, anteater, jaguar",cluster
+0d4bf555-e553-4e41-a401-5a8bcb7131cb,"cheetah, leopard, tiger",cluster
 2b6bf03c-43df-4ecf-ae36-8e99057b2b13,dog,cluster
 2b6bf03c-43df-4ecf-ae36-8e99057b2b13,cat,switch
 2b6bf03c-43df-4ecf-ae36-8e99057b2b13,wolf,switch
@@ -7098,6 +7149,7 @@ f977ffd0-2a4a-4515-9bb2-759023b8cf31,whale,switch
 2cc49385-4f16-4a34-8f28-f22c7235cf99,dog,switch
 2cc49385-4f16-4a34-8f28-f22c7235cf99,snake,switch
 2cc49385-4f16-4a34-8f28-f22c7235cf99,rabbit,switch
+2cc49385-4f16-4a34-8f28-f22c7235cf99,chupacabra,cluster
 2cc49385-4f16-4a34-8f28-f22c7235cf99,capybara,switch
 2cc49385-4f16-4a34-8f28-f22c7235cf99,lizard,cluster
 2cc49385-4f16-4a34-8f28-f22c7235cf99,dragon,switch
@@ -7204,6 +7256,7 @@ cd7ed5d8-ac36-4a5f-8a49-3df38097693d,zebra,switch
 cd7ed5d8-ac36-4a5f-8a49-3df38097693d,elephant,switch
 cd7ed5d8-ac36-4a5f-8a49-3df38097693d,monkeys,switch
 cd7ed5d8-ac36-4a5f-8a49-3df38097693d,squirrel,switch
+91f14ffb-1658-4943-b4ae-944c19da57c7,"dog, cat, horse",switch
 91f14ffb-1658-4943-b4ae-944c19da57c7,dolphin,switch
 91f14ffb-1658-4943-b4ae-944c19da57c7,bird,switch
 91f14ffb-1658-4943-b4ae-944c19da57c7,monkeys,switch
@@ -8321,10 +8374,16 @@ d1bd7a34-5ce0-423e-8e1d-c4805e910dfe,cow,cluster
 54aa89a3-6a00-4fd5-b749-4cb4ce5e49a8,racoon,switch
 54aa89a3-6a00-4fd5-b749-4cb4ce5e49a8,squirrel,switch
 54aa89a3-6a00-4fd5-b749-4cb4ce5e49a8,camel,cluster
+3b813533-ab26-4232-9715-4ae6831e3df8,meat,cluster
+3b813533-ab26-4232-9715-4ae6831e3df8,food,switch
 3b813533-ab26-4232-9715-4ae6831e3df8,puppy,cluster
+3b813533-ab26-4232-9715-4ae6831e3df8,pet,cluster
+3b813533-ab26-4232-9715-4ae6831e3df8,friend,cluster
+3b813533-ab26-4232-9715-4ae6831e3df8,alive,cluster
 2202cd49-8725-410a-97d7-9a56c977ab0b,zebra,switch
 2202cd49-8725-410a-97d7-9a56c977ab0b,dog,cluster
 2202cd49-8725-410a-97d7-9a56c977ab0b,cat,cluster
+2202cd49-8725-410a-97d7-9a56c977ab0b,whiskers,cluster
 2202cd49-8725-410a-97d7-9a56c977ab0b,cows,switch
 2202cd49-8725-410a-97d7-9a56c977ab0b,bird,cluster
 2202cd49-8725-410a-97d7-9a56c977ab0b,fish,switch
@@ -8345,6 +8404,7 @@ d1bd7a34-5ce0-423e-8e1d-c4805e910dfe,cow,cluster
 577a6f9a-db3d-4fe7-a11f-919ad111bca1,snail,switch
 577a6f9a-db3d-4fe7-a11f-919ad111bca1,ram,switch
 577a6f9a-db3d-4fe7-a11f-919ad111bca1,swine,switch
+577a6f9a-db3d-4fe7-a11f-919ad111bca1,sim,switch
 577a6f9a-db3d-4fe7-a11f-919ad111bca1,lamb,switch
 dbe87ae0-d938-4a0c-a76a-e046ca70c77a,dogs,cluster
 dbe87ae0-d938-4a0c-a76a-e046ca70c77a,cat,switch
@@ -8457,6 +8517,7 @@ a5af59d2-32c2-4df4-b5e9-75114fb8d333,insect,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,turtle,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,frog,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,fish,switch
+4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,zoo,switch
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,deer,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,antelope,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,goat,switch
@@ -8465,6 +8526,7 @@ a5af59d2-32c2-4df4-b5e9-75114fb8d333,insect,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,mouse,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,rat,cluster
 4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,hamster,cluster
+4b622e1e-143e-40bd-a6a1-577cc5a9a5bb,pets,cluster
 11534457-f41f-48d1-805d-bd4cf0f0977d,dog,cluster
 11534457-f41f-48d1-805d-bd4cf0f0977d,cat,switch
 11534457-f41f-48d1-805d-bd4cf0f0977d,buffalo,switch
@@ -8601,6 +8663,7 @@ b865ee74-5e00-489a-a344-ecf05519b29e,donkey,switch
 522bd966-0898-4cdb-a62a-54d170d880f9,donkey,switch
 522bd966-0898-4cdb-a62a-54d170d880f9,crow,cluster
 522bd966-0898-4cdb-a62a-54d170d880f9,hawk,switch
+9d584333-9d88-4799-9354-b68c89ba7aaf,dolhpine,switch
 9d584333-9d88-4799-9354-b68c89ba7aaf,dog,cluster
 9d584333-9d88-4799-9354-b68c89ba7aaf,cat,switch
 9d584333-9d88-4799-9354-b68c89ba7aaf,giraffe,cluster
@@ -8627,6 +8690,7 @@ b865ee74-5e00-489a-a344-ecf05519b29e,donkey,switch
 471413df-0cb8-4e1b-88fa-22720684e05e,cow,cluster
 471413df-0cb8-4e1b-88fa-22720684e05e,pig,switch
 471413df-0cb8-4e1b-88fa-22720684e05e,horse,switch
+471413df-0cb8-4e1b-88fa-22720684e05e,ignauna,cluster
 471413df-0cb8-4e1b-88fa-22720684e05e,lizard,cluster
 471413df-0cb8-4e1b-88fa-22720684e05e,snake,switch
 471413df-0cb8-4e1b-88fa-22720684e05e,giraffe,cluster
@@ -8648,6 +8712,7 @@ b25e894b-9416-4be6-ad77-c4fa9c80e979,sea turtle,cluster
 b25e894b-9416-4be6-ad77-c4fa9c80e979,tortoise,switch
 b25e894b-9416-4be6-ad77-c4fa9c80e979,frog,switch
 b25e894b-9416-4be6-ad77-c4fa9c80e979,hare,switch
+b25e894b-9416-4be6-ad77-c4fa9c80e979,ghost shark,switch
 b25e894b-9416-4be6-ad77-c4fa9c80e979,wolf,cluster
 b25e894b-9416-4be6-ad77-c4fa9c80e979,fox,switch
 b25e894b-9416-4be6-ad77-c4fa9c80e979,sunfish,cluster
@@ -8834,6 +8899,7 @@ b06940f4-7080-45b0-8f60-be84e8faac15,parakeet,cluster
 8f110f56-759c-41aa-8199-142180fc6264,cat,switch
 8f110f56-759c-41aa-8199-142180fc6264,dog,switch
 8f110f56-759c-41aa-8199-142180fc6264,ferret,cluster
+8f110f56-759c-41aa-8199-142180fc6264,honey badger dont give a fuck,switch
 8f110f56-759c-41aa-8199-142180fc6264,chicken,switch
 8f110f56-759c-41aa-8199-142180fc6264,rabbit,switch
 8f110f56-759c-41aa-8199-142180fc6264,cow,switch
@@ -9011,6 +9077,7 @@ af24adde-8a73-4510-a821-8eace907636a,elephant,switch
 af24adde-8a73-4510-a821-8eace907636a,cow,switch
 af24adde-8a73-4510-a821-8eace907636a,goose,switch
 af24adde-8a73-4510-a821-8eace907636a,hamster,cluster
+af24adde-8a73-4510-a821-8eace907636a,fur,cluster
 af24adde-8a73-4510-a821-8eace907636a,prawn,cluster
 af24adde-8a73-4510-a821-8eace907636a,leach,switch
 af24adde-8a73-4510-a821-8eace907636a,raccoon,switch
@@ -9594,6 +9661,7 @@ b254f66f-62a3-4e3d-bfae-773a71523d3f,wolf,switch
 b254f66f-62a3-4e3d-bfae-773a71523d3f,pig,switch
 b254f66f-62a3-4e3d-bfae-773a71523d3f,chicken,switch
 b254f66f-62a3-4e3d-bfae-773a71523d3f,sheep,switch
+7e93ade4-90a8-40f9-90bf-25b530cc7f9d,gosh,switch
 7e93ade4-90a8-40f9-90bf-25b530cc7f9d,fish,switch
 7e93ade4-90a8-40f9-90bf-25b530cc7f9d,cow,switch
 7e93ade4-90a8-40f9-90bf-25b530cc7f9d,bird,switch
@@ -10523,6 +10591,7 @@ f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,buffalo,switch
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,lizard,cluster
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,alligator,cluster
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,crocodile,cluster
+f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,caymens,cluster
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,snake,cluster
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,python,cluster
 f087bc85-6d35-4ccd-aeb1-e0358dc52e5e,anaconda,switch
@@ -10785,6 +10854,7 @@ bebd847f-0010-443d-9466-88af456b3d4f,snake,switch
 bebd847f-0010-443d-9466-88af456b3d4f,gerbil,switch
 bebd847f-0010-443d-9466-88af456b3d4f,parrot,cluster
 bebd847f-0010-443d-9466-88af456b3d4f,cardinal,switch
+bebd847f-0010-443d-9466-88af456b3d4f,hippopatomaus,cluster
 bebd847f-0010-443d-9466-88af456b3d4f,rhinoceros,switch
 bebd847f-0010-443d-9466-88af456b3d4f,camel,switch
 bebd847f-0010-443d-9466-88af456b3d4f,lion,cluster
@@ -10949,9 +11019,14 @@ fe3e8f18-b64a-4fad-b085-055d80f576d0,polar bear,switch
 fe3e8f18-b64a-4fad-b085-055d80f576d0,alligator,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,tiger,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,dogs,cluster
+6dc86a77-e68c-4f97-bd26-e1e752845854,fur,switch
+6dc86a77-e68c-4f97-bd26-e1e752845854,scales,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,lizard,cluster
+6dc86a77-e68c-4f97-bd26-e1e752845854,science,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,fish,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,insect,cluster
+6dc86a77-e68c-4f97-bd26-e1e752845854,nature,cluster
+6dc86a77-e68c-4f97-bd26-e1e752845854,eating,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,sheep,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,stag,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,ape,cluster
@@ -10959,6 +11034,8 @@ fe3e8f18-b64a-4fad-b085-055d80f576d0,alligator,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,gorilla,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,snake,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,bee,switch
+6dc86a77-e68c-4f97-bd26-e1e752845854,herbivores,cluster
+6dc86a77-e68c-4f97-bd26-e1e752845854,carnivores,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,omnivore,switch
 6dc86a77-e68c-4f97-bd26-e1e752845854,llama,cluster
 6dc86a77-e68c-4f97-bd26-e1e752845854,alpaca,switch
@@ -11077,6 +11154,7 @@ c8da9dcd-9ab9-4b1e-9299-972568e86d24,snail,cluster
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,horse,cluster
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,eagle,cluster
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,vulture,switch
+8c4ba5f0-d1ba-40b7-aab5-2916631406f0,hawking,switch
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,hawk,cluster
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,lizard,cluster
 8c4ba5f0-d1ba-40b7-aab5-2916631406f0,snake,cluster
@@ -11234,6 +11312,7 @@ dabc2817-9711-4466-9442-3de7c3399347,bear,switch
 6f75fa7b-bb88-4117-86db-e941dacdaeaa,fish,cluster
 6f75fa7b-bb88-4117-86db-e941dacdaeaa,dolphin,cluster
 6f75fa7b-bb88-4117-86db-e941dacdaeaa,ant,cluster
+fc05962b-9407-4116-858a-f4f4dba5754b,pets,cluster
 fc05962b-9407-4116-858a-f4f4dba5754b,cat,cluster
 fc05962b-9407-4116-858a-f4f4dba5754b,dog,switch
 fc05962b-9407-4116-858a-f4f4dba5754b,lizard,switch
@@ -11610,6 +11689,7 @@ e0c14b4f-e9f1-4f76-b036-46697807b8ba,llama,cluster
 751c57fb-8bcf-4aa5-878b-56c66edcc402,ocelot,cluster
 751c57fb-8bcf-4aa5-878b-56c66edcc402,cat,cluster
 751c57fb-8bcf-4aa5-878b-56c66edcc402,dog,switch
+751c57fb-8bcf-4aa5-878b-56c66edcc402,siamese,switch
 751c57fb-8bcf-4aa5-878b-56c66edcc402,cardinal,switch
 751c57fb-8bcf-4aa5-878b-56c66edcc402,duck,cluster
 751c57fb-8bcf-4aa5-878b-56c66edcc402,chicken,cluster
@@ -11810,9 +11890,11 @@ b6025db3-2810-4faf-95d8-6b3bcb0e071b,pig,cluster
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,cat,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,whale,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,wolf,switch
+4ed7af5d-8977-4ed9-a1b8-5812d28d6309,squrrile,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,chipmunk,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,lion,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,monkey,switch
+4ed7af5d-8977-4ed9-a1b8-5812d28d6309,cow goat,switch
 4ed7af5d-8977-4ed9-a1b8-5812d28d6309,lamb,switch
 60efb8b6-ee73-426c-95e2-22f07a3c8002,cat,cluster
 60efb8b6-ee73-426c-95e2-22f07a3c8002,dog,cluster
