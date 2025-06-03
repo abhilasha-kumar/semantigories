@@ -31,6 +31,7 @@ library(patchwork)
 library(ggridges)
 library(forcats)
 library(broom)
+library(psych)
 ```
 
 
@@ -69,20 +70,29 @@ ratings_tagged <- ratings %>%
     !is.na(firstWord), !is.na(secondWord), #removing blanks and spaces etc
     firstWord != "", secondWord != ""
   ) %>%
-  mutate(Rating_pair = paste(firstWord, secondWord, sep = "_"))
+  mutate(Pair = paste(firstWord, secondWord, sep = "_"))
 
 #convert to long format
-ratings_long <- ratings_tagged %>% select(-secondWord,-Rating_pair) %>% rename(Word="firstWord")
-#separated out by domain, saved to csvs, ran through evaluate_data
+ratings_long <- ratings_tagged %>% select(-secondWord,-Pair) %>% rename(Word="firstWord")
+#separated out by domain, saved to csvs, ran through evaluate_data, tell it to treat switch as time point
 
-#get list of gameIds and ratedFluencyId
-ids<-ratings_long%>%select(gameId,ratedFluencyId)%>%unique()
+#get list of gameIds and ratedFluencyId and recode domains
+ids<-ratings_long%>%select(gameId,domain,ratedFluencyId)%>%unique() %>%
+  mutate(domain = case_when(
+    domain == "animals" ~ "Animals",
+    domain == "occupations" ~ "Occupations",
+    domain == "Things at the beach" ~ "Beach",
+    domain == "Things in a classroom" ~ "Classroom",
+    domain == "Excuses for being late" ~ "Excuses",
+    domain == "Things you rescue from a burning house" ~ "Burning Home",
+    TRUE ~ domain  
+  ))
 ```
 
 
 ```{r}
 ##CLEANED DATA 
-#exclusions kept to not throw off designations
+#Exclusions kept to not throw off designations but replacements incl
 #import clean data
 animals_clean<-read.csv("ratings_evaluations/animals_evaluation_results.csv") %>%mutate(domain="Animals")
 occupations_clean<-read.csv("ratings_evaluations/occupations_evaluation_results.csv")%>%mutate(domain="Occupations")
@@ -93,49 +103,51 @@ burning_home_clean<-read.csv("ratings_evaluations/burning_home_evaluation_result
 
 #put back into pairs format, double check against original ratings data
 all_ratings <- rbind(animals_clean, occupations_clean, beach_clean, classroom_clean, excuses_clean, burning_home_clean) %>%
-  rename("Switch" = "timepoint") %>%
-  group_by(SID, domain) %>%
-  arrange(SID, row_number()) %>%
-  mutate(
+  rename("Switch" = "timepoint","ratedFluencyId"="SID") %>%
+  group_by(ratedFluencyId, domain) %>%
+  arrange(ratedFluencyId, row_number()) %>%
+  mutate(origin = "self_designated",
     Word1 = entry,
-    Word2 = lead(entry)
+    Word2 = lead(entry),
+    Rating_Switch = if_else(Switch == "cluster", 0, 1)
   ) %>%
   filter(!is.na(Word2)) %>%
   mutate(
     Pair = ifelse(Word1 < Word2,
-                  paste(Word1, Word2, sep = "_"),  #reorder word pairs so it counts both pair orders
+                  paste(Word1, Word2, sep = "_"),  
                   paste(Word2, Word1, sep = "_"))) %>%
-  select(SID, domain, Word1, Word2, Pair, Switch) %>%
+  select(ratedFluencyId, domain, Word1, Word2, Pair, Rating_Switch) %>%
   ungroup()
 
 #total raters for each domain
-total_raters<- all_ratings %>%select(SID,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_raters") 
+total_raters<- all_ratings %>%select(ratedFluencyId,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_raters") 
 
 # tallying total occurrences and ratings for each pair
 ratings_counts <- all_ratings %>%
-  group_by(domain, Pair, Switch) %>%
+  group_by(domain, Pair, Rating_Switch) %>%
   tally() %>%
   left_join(total_raters, by = "domain") %>%  # Join total raters for each domain
-  spread(Switch, n, fill = 0) %>%
+  spread(Rating_Switch, n, fill = 0) %>%
   group_by(domain, Pair) %>% 
   mutate(
-    total = `cluster` + `switch`,
-    subjects_produced = sum(total),  #total ratings
-    cluster_ratio = (cluster / subjects_produced),
-    switch_ratio = (switch / subjects_produced),
-    pair_frequency = (subjects_produced / total_raters), # how many produced/rated this pair out of all participants in that domain
-    pair_idio=1-pair_frequency)%>%
-  ungroup() 
+    total = `0` + `1`,
+    subjects_produced = sum(total),  # total ratings
+    cluster_ratio = `0` / subjects_produced,
+    switch_ratio = `1` / subjects_produced,
+    pair_frequency = subjects_produced / total_raters, # how many produced/rated this pair out of all participants in that domain
+    pair_idio = 1 - pair_frequency
+  ) %>%
+  ungroup()
 
 
-#indiv idio scores (qvging pair idio per indv)
+#indiv idio scores (avging pair idio per indv)
 subject_idio <- all_ratings %>%
-  select(SID, domain, Pair) %>%
+  select(ratedFluencyId, domain, Pair) %>%
   left_join(ratings_counts %>% select(domain, Pair, pair_idio), 
             by = c("domain", "Pair"))
 
 avg_idio_per_subject <- subject_idio %>%
-  group_by(SID, domain) %>%
+  group_by(ratedFluencyId, domain) %>%
   summarise(mean_pair_idio = mean(pair_idio, na.rm = TRUE), .groups = "drop")
 ```
 
@@ -160,10 +172,9 @@ ggplot(avg_idio_per_subject%>%mutate(domain = factor(domain, levels = c(
 
 
 
-## Looking at self-designated cluster size & number of switches - IN PROGRESS
+## Looking at self-designated cluster size & number of switches 
 
 ```{r}
-
 #for testing
 #test_subj= ratings_long %>%
  # distinct(ratedFluencyId) %>%
@@ -174,28 +185,28 @@ ggplot(avg_idio_per_subject%>%mutate(domain = factor(domain, levels = c(
 ratings_long_clean <- all_ratings %>% select(-Word2,-Pair) %>% rename(Word="Word1")
 #avg cluster size
 cluster_info <- ratings_long_clean %>%
-  group_by(SID, domain) %>%
-  mutate(cluster_group = with(rle(Switch), rep(seq_along(values), lengths))) %>%
+  group_by(ratedFluencyId, domain) %>%
+  mutate(cluster_group = with(rle(Rating_Switch), rep(seq_along(values), lengths))) %>%
   ungroup() %>%
-  filter(Switch == "cluster") %>%
-  group_by(SID, domain, cluster_group) %>%
+  filter(Rating_Switch == 0) %>%
+  group_by(ratedFluencyId, domain, cluster_group) %>%
   summarise(cluster_length = n(), .groups = "drop") %>%
-  group_by(SID, domain) %>%
+  group_by(ratedFluencyId, domain) %>%
   summarise(avg_cluster_size = mean(cluster_length), .groups = "drop")
 
 #switch counts
 switch_counts <- ratings_long_clean %>%
-  filter(Switch == "switch") %>%
-  count(SID,domain, name = "numb_switches")
+  filter(Rating_Switch == 1) %>%
+  count(ratedFluencyId,domain, name = "numb_switches")
 
 #fluency score
 fluency_scores <- ratings_long_clean %>%
-  count(SID, domain, name = "fluency_score")
+  count(ratedFluencyId, domain, name = "fluency_score")
 
 # combine all summary stats
 summary_stats <- cluster_info %>%
-  left_join(switch_counts, by = c("SID", "domain")) %>%
-  left_join(fluency_scores, by = c("SID", "domain")) 
+  left_join(switch_counts, by = c("ratedFluencyId", "domain")) %>%
+  left_join(fluency_scores, by = c("ratedFluencyId", "domain")) 
 
 #averages per domain
 avg_domain_stats<-summary_stats %>% 
@@ -217,19 +228,6 @@ emmeans(cluster_ratings, pairwise~domain)
 switch_ratings<-lm(data=summary_stats, numb_switches~domain*fluency_score)
 summary(switch_ratings)
 emmeans(switch_ratings, pairwise~domain)
-
-#import model designated (domain best fit)
-model_predicted_switches<-read.csv("best_switches.csv")%>%mutate(origin="model_predicted")%>%
-  rename(gameId="Subject",Word="Fluency_Item",Switch="Switch_Value")%>%
-  left_join(ids,by=c("gameId"))%>%
-  select(gameId,ratedFluencyId,domain,Word,Switch,origin)
-
-
-###SO THIS IS HAVING TROUBLE JOINING, LIKELY BECAUSE OF ITEMS DROPPED IN EVALUATE DATA--THINK ABOUT SOLUTION
-
-#combine
-#both_switches<-rbind(model_predicted_switches, ratings_long_clean) %>%
-
 ```
 
 # Plots
@@ -280,6 +278,85 @@ ratings_switches<-emmip(switch_ratings, domain ~ fluency_score, cov.reduce = ran
     y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
 
 ratings_clusters+ratings_switches
+```
+
+
+## COMPARING TO MODEL DERIVED DESIGNATIONS
+```{r}
+
+#import model designated (domain best fit)
+#model_data <- read.csv("best_switches.csv")#for checking
+model_predicted_switches <- read.csv("best_switches.csv") %>%
+  rename(gameId = "Subject", Word = "Fluency_Item", Switch = "Switch_Value") %>%
+  select(gameId, Word, Switch, domain) %>%
+  group_by(gameId) %>%
+  mutate(
+    Word1 = Word,
+    Word2 = lead(Word),
+    Model_Switch = lead(Switch)  
+  ) %>%
+  filter(!is.na(Word2)) %>%
+  ungroup() %>% mutate(Pair=paste(Word1, Word2,sep="_"))%>%
+  select(gameId, Word1, Word2, Pair, Model_Switch, domain) %>%
+  left_join(ids)%>%select(-gameId)
+
+#redoing all_ratings to specify order
+all_ratings_spec <- rbind(
+  animals_clean, occupations_clean, beach_clean,
+  classroom_clean, excuses_clean, burning_home_clean) %>%
+  rename(Switch = timepoint, ratedFluencyId = SID) %>%
+  group_by(ratedFluencyId, domain) %>%
+  arrange(ratedFluencyId, row_number()) %>%
+  mutate(
+    origin = "self_designated",
+    Word1 = entry,
+    Word2 = lead(entry),
+    Rating_Switch = if_else(Switch == "cluster", 0, 1)
+  ) %>%
+  filter(!is.na(Word2)) %>%
+  mutate(Pair = paste(Word1, Word2, sep = "_")) %>%
+  select(ratedFluencyId, domain, Word1, Word2, Pair, Rating_Switch) %>%
+  ungroup()
+
+#combine
+both_switches<-all_ratings_spec %>% left_join(model_predicted_switches, by=c("ratedFluencyId","domain","Word1","Word2","Pair"),relationship = "many-to-many")
+
+# % of missing model predicted data due replacements
+both_switches %>%
+  group_by(domain) %>%
+  summarise(percent_na = mean(is.na(Model_Switch)) * 100)
+
+#remove missing values
+both_switches_clean<-both_switches %>%na.omit()
+
+#correlation
+phi_by_domain <- both_switches_clean %>%
+  group_by(domain) %>%
+  summarise(
+    phi_value = list(
+      phi(table(Rating_Switch, Model_Switch))
+    )
+  ) %>%
+  unnest(phi_value)%>%mutate(domain = factor(domain, levels = c(
+    "Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
+kable(phi_by_domain)
+```
+# Plots
+```{r}
+phi_by_domain$domain <- factor(phi_by_domain$domain,
+  levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")
+)
+ggplot(phi_by_domain, aes(x = domain, y = phi_value, fill = domain)) +
+  geom_col() +
+  geom_text(aes(label = round(phi_value, 3)), vjust = -0.5) +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  labs(title="correlation between self & model designated switches",
+    x = "domain",
+    y = expression(phi~coefficient)
+  ) +
+  theme_few(base_size = 14) +
+  theme(legend.position = "none")+ylim(0,.4)
+
 ```
 
 
