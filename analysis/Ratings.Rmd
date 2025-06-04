@@ -359,6 +359,34 @@ ggplot(phi_by_domain, aes(x = domain, y = phi_value, fill = domain)) +
 
 ```
 
+## RAT
+
+```{r}
+rat_raw <- read.csv("../forager_semantigories/data/semantigories_data_10_20_24/rat.csv") %>% 
+  unite("prompt", c(prompt1, prompt2, prompt3))%>%
+  group_by(gameId,prompt,correct) %>%
+  count() %>% 
+  pivot_wider(names_from = correct, values_from = n) 
+num_prompts = rat_raw %>%group_by(gameId) %>% count()
+rat = rat_raw %>% 
+  mutate(`true` = ifelse(is.na(`true`),0,1),
+         `false` = ifelse(is.na(`false`),0,1))%>%
+  ungroup() %>%
+  group_by(gameId) %>% 
+  summarise(n_correct = sum(`true`),
+            n_false = sum(`false`)) %>%
+  left_join(num_prompts) %>%
+  mutate(rat_score = n_correct/n)
+
+rat_idio<-rat %>%left_join(ids) %>% left_join(avg_idio_per_subject) %>%na.omit()
+
+rat_idio_corr<- rat_idio %>%
+  group_by(domain) %>%
+  summarise(
+    correlation = cor(mean_pair_idio, rat_score, method = "pearson"))
+
+rat_idio_corr
+```
 
 
 
