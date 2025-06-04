@@ -145,6 +145,24 @@ stopifnot((nrow(animals_switch_results)+nrow(occupations_switch_results)+ nrow(b
 
 stopifnot(lexical_subjects_per_domain == switches_subjects_per_domain)
 
+
+#RAT
+rat_raw <- read.csv("../forager_semantigories/data/semantigories_data_10_20_24/rat.csv") %>% 
+  unite("prompt", c(prompt1, prompt2, prompt3))%>%
+  group_by(gameId,prompt,correct) %>%
+  count() %>% 
+  pivot_wider(names_from = correct, values_from = n) 
+num_prompts = rat_raw %>%group_by(gameId) %>% count()
+rat = rat_raw %>% 
+  mutate(`true` = ifelse(is.na(`true`),0,1),
+         `false` = ifelse(is.na(`false`),0,1))%>%
+  ungroup() %>%
+  group_by(gameId) %>% 
+  summarise(n_correct = sum(`true`),
+            n_false = sum(`false`)) %>%
+  left_join(num_prompts) %>%
+  mutate(rat_score = n_correct/n)
+
 ```
 
 # Lexical Analyses
@@ -644,180 +662,50 @@ summary(sem_phon_model)
 car::Anova(sem_phon_model)
 ```
 
-## Ratings
-
+## RAT
 ```{r}
-#upload ratings and fluency
-raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
-ratings<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
-
-#filter out pilot data
-start_date <- as.Date("2024-09-18")
-ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
-ratings <- ratings %>%
-  filter(roundStartTime >= start_date)
-
-#get domain labels from fluency
-fluency_tags <- raw_fluency %>%
-  rename("ratedFluencyId" = "fluencyId") %>%
-  select(ratedFluencyId, domain) %>%
-  distinct()
-
-#just self ratings
-ratings_tagged <- ratings %>%
-  filter(ratingType == "self") %>%
-  inner_join(fluency_selected, by = "ratedFluencyId") %>%
-  select(ratedFluencyId, domain, firstWord, secondWord, transition) %>%
-  mutate(
-    firstWord = str_trim(tolower(firstWord)), #convert all to lowercase
-    secondWord = str_trim(tolower(secondWord))
-  ) %>%
-  filter(
-    !is.na(firstWord), !is.na(secondWord), #removing blanks and spaces etc
-    firstWord != "", secondWord != ""
-  ) %>%
-  mutate(Rating_pair = paste(firstWord, secondWord, sep = "_"))
-
-
-#total raters for each domain
-total_raters<- ratings_tagged %>%select(ratedFluencyId,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_raters") 
-
-# tallying total occurrences and ratings for each pair
-ratings_counts <- ratings_tagged %>%
-  group_by(domain, Rating_pair, transition) %>%
-  tally() %>%
-  left_join(total_raters, by = "domain") %>%  # Join total raters for each domain
-  spread(transition, n, fill = 0) %>%
-  group_by(domain, Rating_pair) %>% 
-  mutate(
-    total = `cluster` + `switch`,
-    subjects_produced = sum(total),  #total ratings
-    cluster_ratio = (cluster / subjects_produced),
-    switch_ratio = (switch / subjects_produced),
-    pair_frequency = (subjects_produced / total_raters), # how many produced/rated this pair out of all participants in that domain
-    pair_idio=1-pair_frequency)%>%
-  ungroup() 
-```
-
-## Looking at self-designated clusters
-
-```{r}
-#convert to long format
-ratings_long <- ratings_tagged %>% select(-secondWord,-Rating_pair) %>% rename(Word="firstWord")
-
-#for testing
-#test_subj= ratings_long %>%
- # distinct(ratedFluencyId) %>%
- # slice(1:3)
-#ratings_test <- ratings_long %>%
- # semi_join(test_subj, by = "ratedFluencyId")
-
-#avg cluster size
-cluster_info <- ratings_long %>%
-  group_by(ratedFluencyId, domain) %>%
-  mutate(cluster_group = with(rle(transition), rep(seq_along(values), lengths))) %>%
-  ungroup() %>%
-  filter(transition == "cluster") %>%
-  group_by(ratedFluencyId, domain, cluster_group) %>%
-  summarise(cluster_length = n(), .groups = "drop") %>%
-  group_by(ratedFluencyId, domain) %>%
-  summarise(avg_cluster_size = mean(cluster_length), .groups = "drop")
-
-#switch counts
-switch_counts <- ratings_long %>%
-  filter(transition == "switch") %>%
-  count(ratedFluencyId,domain, name = "numb_switches")
-
-#fluency score
-fluency_scores <- ratings_long %>%
-  count(ratedFluencyId, domain, name = "fluency_score")
-
-# combine all summary stats
-summary_stats <- cluster_info %>%
-  left_join(switch_counts, by = c("ratedFluencyId", "domain")) %>%
-  left_join(fluency_scores, by = c("ratedFluencyId", "domain")) %>%
-  replace_na(list(numb_switches = 0)) %>%
-  mutate(domain = fct_recode(domain,
-    Excuses = "Excuses for being late",
-    Beach = "Things at the beach",
-    Classroom = "Things in a classroom",
-    `Burning Home` = "Things you rescue from a burning house",
-    Animals = "animals",
-    Occupations = "occupations"
-  )) %>%
-  mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
-
-#averages per domain
-avg_domain_stats<-summary_stats %>% 
-  group_by(domain)%>%
+#avg score
+rat %>%
   summarise(
-    average_cluster_size=mean(avg_cluster_size),
-    cluster_size_sd=sd(avg_cluster_size),
-    average_num_switches=mean(numb_switches),
-    num_switches_sd=sd(numb_switches))
-avg_domain_stats
+    avg_rat = mean(rat_score))
 
 
-#does avg cluster size differ by domain
-cluster_ratings<-lm(data=summary_stats, avg_cluster_size~domain*fluency_score)
-summary(cluster_ratings)
-emmeans(cluster_ratings, pairwise~domain)
+#linking fluency & lexical metrics
+lexical_rat<-all_indv %>% select(Subject, Semantic_Similarity_mean, Phonological_Similarity_mean, Frequency_Value_mean, 
+         fluency_score, domain) %>% na.omit()%>%rename(gameId="Subject")
+rat<-rat%>%left_join(lexical_rat)%>%na.omit() %>%select(-N)
 
-#does number of switches differ by domain
-switch_ratings<-lm(data=summary_stats, numb_switches~domain*fluency_score)
-summary(switch_ratings)
-emmeans(switch_ratings, pairwise~domain)
-```
-
-# plots
-```{r}
-
-#just plotting averages
-#cluster size
-cluster_ratings_bar <- summary_stats %>%
+#Correlation b/w RAT and fluency score
+rat_fluency <- rat %>%
   group_by(domain) %>%
-  tidyboot_mean(avg_cluster_size, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
-  geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg cluster size - self designated") +  
-  theme_few() +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+  summarise(
+    correlation = cor(fluency_score, rat_score, method = "pearson"))
 
-#switches
-switch_ratings_bar <- summary_stats %>%
+rat_fluency
+
+# RAT x Semantic similarity
+rat_semantic <- rat %>%
   group_by(domain) %>%
-  tidyboot_mean(numb_switches, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
-  geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg number of switches - self designated") +  
-  theme_few() +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
+  summarise(
+    correlation = cor(Semantic_Similarity_mean, rat_score, method = "pearson"))
 
-cluster_ratings_bar+switch_ratings_bar
+rat_semantic
 
+#RAT x Phonological similarity
+rat_phon <- rat %>%
+  group_by(domain) %>%
+  summarise(
+    correlation = cor(Phonological_Similarity_mean, rat_score, method = "pearson"))
 
-#clustering w/ fluency score
+rat_phon
 
-ratings_clusters<-emmip(cluster_ratings, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
-  guides(color = guide_legend(title = NULL)) +
-  theme_few() +
-  scale_color_paletteer_d("rcartocolor::Temps") +
-  labs(
-    x = "Fluency score",
-    y = "Predicted cluster size") +theme(aspect.ratio=.75,legend.position="top")
+# RAT x Frequency
+rat_freq <- rat %>%
+  group_by(domain) %>%
+  summarise(
+    correlation = cor(Frequency_Value_mean, rat_score, method = "pearson"))
 
-ratings_switches<-emmip(switch_ratings, domain ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
-      guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
-  labs(
-    x = "Fluency score",
-    y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
-
-ratings_clusters+ratings_switches
+rat_freq
 ```
 
 
