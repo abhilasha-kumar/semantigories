@@ -388,5 +388,29 @@ rat_idio_corr<- rat_idio %>%
 rat_idio_corr
 ```
 
+## WORKING - By word idio
 
+```{r}
+totals<- all_lexical %>%select(Subject,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
+
+# tallying total occurrences for each word
+word_counts <- all_lexical %>%
+  group_by(domain, Fluency_Item) %>%
+  tally() %>%
+  left_join(totals, by = "domain") %>%  
+  mutate(
+   prop_produced = n/total_n,  # proportion of subjects that produced each item
+   word_idio = 1 - prop_produced
+  ) %>%
+  ungroup()
+
+
+#indiv idio scores (avging pair idio per indv)
+subject_idio <- all_lexical %>%
+  select(Subject, domain, Fluency_Item) %>%
+  left_join(word_counts %>% select(domain, Fluency_Item, word_idio), 
+            by = c("domain", "Fluency_Item")) %>%
+  group_by(Subject, domain) %>%
+  summarise(mean_word_idio = mean(word_idio, na.rm = TRUE), .groups = "drop")
+```
 
