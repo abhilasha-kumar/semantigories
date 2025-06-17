@@ -24,12 +24,12 @@ library(tidyboot)
 ```{r}
 
 
-games = read_csv("../forager_semantigories/data/semantigories_data_5_20_25/games.csv")
-fluency = read_csv("../forager_semantigories/data/semantigories_data_5_20_25/fluency.csv")
-ratings = read_csv("../forager_semantigories/data/semantigories_data_5_20_25/ratings.csv")
-rat = read_csv("../forager_semantigories/data/semantigories_data_5_20_25/rat.csv") %>% 
+games = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")
+fluency = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv")
+ratings = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/ratings.csv")
+rat = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/rat.csv") %>% 
   unite("prompt", c(prompt1, prompt2, prompt3))
-demo = read_csv("../forager_semantigories/data/semantigories_data_5_20_25/demographics.csv")
+demo = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")
 ```
 
 ## Cleaning
@@ -86,7 +86,7 @@ demo = demo %>%
   filter(!demo$userId %in% games_drop$userId)
 
 #Only keeping data from users who finished all games
-common_values <- Reduce(intersect,list(games$id,fluency$gameId,rat$gameId,ratings$gameId))
+common_values <- Reduce(intersect,list(games$id,fluency$gameId,ratings$gameId,rat$gameId))
 
 games <- games %>% filter(id %in% common_values)
 fluency <- fluency %>% filter(gameId %in% common_values)
@@ -103,7 +103,7 @@ ratings <- ratings %>% filter(gameId %in% games$id)
 rat <- rat %>% filter(gameId %in% games$id)
 
 #Filter out pilot data
-start_date <- as.Date("2025-05-20")
+start_date <- as.Date("2024-09-18")
 games$startTime <- ymd_hms(games$startTime, tz = "UTC")
 fluency$startTime <- ymd_hms(fluency$startTime, tz = "UTC")
 ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
@@ -140,7 +140,7 @@ ratings_tagged <- ratings %>% filter(ratingType=="self")%>%
 
 ## Count Checks
 ```{r}
-#should be three unique players per domain (one is me)
+#should be 5 unique players/games per domain 
 #all domains get self ratings, only animals & occupations get peer
 
 demo %>% pull(userId) %>% unique()
@@ -149,11 +149,20 @@ fluency %>%
   group_by(domain) %>%
   summarise(unique_game_count = n_distinct(gameId))
 
+
+#NOTE - if ratings aren't showing up for all users, check if they entered in responses as one line
 ratings_tagged %>%
   group_by(domain) %>%
-  summarise(unique_rating_count = n_distinct(ratingId))
+  summarise(unique_rating_count = n_distinct(gameId))
 
-rat %>%pull(gameId) %>% unique() #one didnt do rat
+#correct # of self ratings should be overall fluency # for that domain - number of indv who entered items as one entry (below)
+fluency %>%
+  filter(domain == "Things at the beach") %>%
+  count(gameId) %>%                      
+  filter(n == 1) %>%                     
+  summarise(n_gameIds = n()) 
+
+rat %>%pull(gameId) %>% unique() 
 
 ```
 

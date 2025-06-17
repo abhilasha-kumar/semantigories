@@ -24,12 +24,12 @@ library(tidyboot)
 ```{r}
 #setwd(path)
 #Change paths
-games = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/games.csv")
-fluency = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
-ratings = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
-rat = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/rat.csv") %>% 
+games = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")
+fluency = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv")
+ratings = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/ratings.csv")
+rat = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/rat.csv") %>% 
   unite("prompt", c(prompt1, prompt2, prompt3))
-demo = read_csv("../forager_semantigories/data/semantigories_data_10_20_24/demographics.csv")
+demo = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")
 ```
 
 ## Cleaning
@@ -140,14 +140,14 @@ fluency<- fluency%>%
 
 #Fixing a couple sep by spaces
 #Not applying to all to not accidentally catch compound words
-fluency_to_fix <- fluency[c(0:4, 8,10),] 
-fluency <- fluency[-c(1:6, 8, 10), ]
+#fluency_to_fix <- fluency[c(0:4, 8,10),] 
+#fluency <- fluency[-c(1:6, 8, 10), ]
 
-fluency_fixed <- fluency_to_fix %>%
-  separate_rows(input, sep = " ")
+#fluency_fixed <- fluency_to_fix %>%
+ # separate_rows(input, sep = " ")
 
 #rejoining fixed values 
-fluency<-rbind(fluency, fluency_fixed)
+#fluency<-rbind(fluency, fluency_fixed)
 
 #only including games w/ at least 4 entries 
 fluency<- fluency %>% group_by(fluencyId) %>%
@@ -156,7 +156,7 @@ fluency<- fluency %>% group_by(fluencyId) %>%
   filter(entry_count>4)%>% 
   select(-entry_count)
 
-#Writing txt files for Forager
+#Writing txt files to run through vocab_check.py
 
 ### Write cleaned fluency files for each domain
 fluency$domain <- as.factor(fluency$domain)
@@ -167,7 +167,7 @@ for (level in levels(fluency$domain)) {
               row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)}
 
 #These were then run through evaluate_data pipeline, participants ids noted for those whose resulting list had <4 entries & dropped below
-
+#Need to automate below --
 #animals
 animals_fluency <- fluency %>% 
   filter(domain == "animals") %>% 

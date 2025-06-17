@@ -61,56 +61,28 @@ lexical_subjects_per_domain <- all_lexical %>%
 
 ## Fluency Performance
 ```{r}
-
-#Function that intakes fluency score from a particular domain and prints percentile score & plot
-
+#getting score percentiles for each domain
 fluency_scores <- all_lexical %>%
   group_by(Subject, domain) %>%
-  summarise(fluency_score = n(), .groups = "drop")
+  summarise(fluency_score = n(), .groups = "drop") %>%
+  group_by(domain) %>%
+  mutate(domain_percentile = ecdf(fluency_score)(fluency_score) * 100) %>% select(-Subject)%>%unique()
+  ungroup()
 
+#export
+write.csv(fluency_percentiles,"fluency_percentiles.csv")
 
-get_percentile_with_plot <- function(score, domain_name, df = fluency_scores) {
-  domain_data <- df %>% filter(domain == domain_name)
-  domain_scores <- domain_data$fluency_score
-  percentile <- mean(domain_scores <= score) * 100
-  mu <- mean(domain_scores)
-  
-  plot <- ggplot(domain_data, aes(x = fluency_score)) +
-  geom_density(fill = "mediumaquamarine", alpha = 0.5) +
-  geom_vline(xintercept = mu, color = "turquoise4", linetype = "dashed", size = 1) +
-  geom_vline(xintercept = score, color = "lightslateblue", linetype = "solid", size = 1) +
-  scale_x_continuous(breaks = seq(0, ceiling(max(domain_data$fluency_score)), by = 5)) +
-  labs(
-    title = domain_name,
-    subtitle = paste0("Your score: ", score, " | Percentile: ", round(percentile, 1), "%"),
-    x = "Fluency Score", y = "Density"
-  ) +
-  theme_few() +
-  annotate("label", x = mu, y = 0.04, label = "Average Score", color = "turquoise4",
-           fill = "white", label.size = 0.8, size = 3.5, angle = 90, vjust = -1.2) +
-  annotate("label", x = score, y = 0.04, label = "Your Score", color = "lightslateblue",
-           fill = "white", label.size = 0.8, size = 3.5, angle = 90, vjust = -1.2)
-  
-  # Print plot
-  print(plot)
-  
-  # Print message
-  message <- paste("Based on your score, you were in the top", round(percentile, 1), "percentile of players.")
-  print(message)}
-  
-#Example
-get_percentile_with_plot(25,"Animals")
 ```
 
 ## Entry Counts
 ```{r}
+#tallying # of participants who produced each word
 totals<- all_lexical %>%select(Subject,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
 
 fluency_scores <- all_lexical %>%
   group_by(Subject, domain) %>%
   summarise(fluency_score = n(), .groups = "drop")
 
-# Number of indvs who produced each entry
 word_counts <- all_lexical %>%
   group_by(domain, Fluency_Item) %>%
   tally() %>%
@@ -121,7 +93,25 @@ word_counts <- all_lexical %>%
   ) %>%
   ungroup()
 
-#Function that intakes a fluency list and returns top 3 most common words and 3 most uncommon words
+#Getting top 5 most popular words for each domain
+domain_top_words <- all_lexical %>%
+  group_by(domain, Fluency_Item) %>%
+  tally() %>%
+  left_join(totals, by = "domain") %>%  
+  mutate(
+    prop_produced = n / total_n,
+    word_idio = 1 - prop_produced
+  ) %>%
+  ungroup()%>%
+  group_by(domain) %>%
+  slice_max(order_by = n, n = 5, with_ties = FALSE) %>%
+  ungroup()
+
+#export
+write.csv(domain_top_words,"domain_top_words.csv")
+
+
+#Function that intakes a specific fluency list and returns top 3 most common words and 3 most uncommon words
 get_words <- function(words, domain_name, df = word_counts) {
   filtered <- df %>%
     filter(domain == domain_name, Fluency_Item %in% words)

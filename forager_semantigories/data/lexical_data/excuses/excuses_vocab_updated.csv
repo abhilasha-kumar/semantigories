@@ -1,0 +1,1117 @@
+vocab,In.
+alarm didnt go off,G
+alarm problem,G
+allergic reaction,GPT
+appointment ran late,GPT
+babysitter was late,WH
+bus broke down,G
+bus was late,G
+car accident,G
+car broke down,G
+car problems,G
+car trouble,G
+car wouldnt start,G
+carpool delayed,GPT
+child was sick,G
+childcare issues,GPT
+construction,GPT
+couldnt decide what to wear,G
+couldnt find childcare,WH
+couldnt find parking,GPT
+death in the family,G
+dentist appointment,WH
+depression,GPT
+doctors appointment,WH
+emergency,G
+errand,GPT
+family emergency,G
+family illness,G
+family obligation,GPT
+flooding,GPT
+forgot,G
+forgot something at home,GPT
+forgot to set alarm,G
+got pulled over,WH
+had a cold,G
+had to drop child off at school,WH
+had to get gas,WH
+had to go to post office,WH
+had to stop at bank,WH
+headache,G
+health issues,GPT
+home maintenance,GPT
+ice,G
+illness,G
+injury,GPT
+internet issues,GPT
+legal matter,GPT
+lost track of time,G
+meeting ran late,GPT
+mental health,GPT
+migraine,GPT
+miscommunication,GPT
+missing keys,G
+missing purse,G
+overslept,G
+parking trouble,GPT
+partner was sick,WH
+personal crisis,G
+personal reasons,WH
+pet ran away,WH
+pet was sick,WH
+plumbing problems,G
+power outage,GPT
+rain,G
+ran out of gas,G
+road closure,GPT
+sleet,G
+snow,G
+snowstorm,G
+something came up,GPT
+stopped to help someone,WH
+storm,G
+stuck in traffic,G
+subway delay,G
+surprise obligation,GPT
+technical problem,GPT
+tired,GPT
+took too long getting ready,GPT
+traffic,G
+traffic accident,G
+traffic jam,GPT
+train was late,G
+transit problem,G
+unexpected visitor,GPT
+unforeseen detour,GPT
+urgent call,GPT
+was mugged,WH
+was robbed,WH
+was sick,G
+weather,G
+weather conditions,G
+phone call,Pilot
+lost keys,Pilot
+sick child,Pilot
+work,Pilot
+got lost,Pilot
+slept in,Pilot
+missed bus,Pilot
+phone died,Pilot
+fire,Pilot
+lost wallet,Pilot
+lost phone,Pilot
+waiting for others,Pilot
+clothes got dirty,Pilot
+slept through alarm,Pilot
+no underwear,Pilot
+car battery,Pilot
+car crash,Pilot
+flat tire,Pilot
+dog ate homework,Pilot
+police action,S
+accident,S
+dead battery,S
+car blocked,S
+hair problems,S
+family problems,S
+bank problems,S
+pet problems,S
+personal problem,S
+technical issues,S
+confusion,S
+constipation,S
+distraction,S
+lost directions,S
+couldnt find car keys,S
+couldnt find coat,S
+couldnt find metro card,S
+couldnt find something,S
+couldnt find phone,S
+couldnt find ride,S
+had an appointment,S
+another appointment,S
+court appointment,S
+was doing homework,S
+pet emergency,S
+family member emergency,S
+family member died,S
+family member sick,S
+bathroom emergency,S
+friend emergency,S
+medical emergency,S
+family crisis,S
+religious obligation,S
+religious service,S
+cooking,S
+pooping,S
+forgot something,S
+lost dog,S
+forgot to put in calendar,S
+wreck,S
+had to get kids ready,S
+had to go to bathroom,S
+had to get coffee,S
+clothing issue,S
+police,S
+pet issue,S
+home issue,S
+health crisis,S
+ticket,S
+laziness,S
+bills,S
+lines,S
+lost glasses,S
+lost item,S
+sleeping late,S
+alarm clock issue,S
+alarm clock ,S
+alarm clock broke,S
+alarm,S
+door wouldnt unlock,S
+took wrong turn,S
+crime happened,S
+accident on road,S
+adhd,S
+age,S
+alarm malfunction,S
+alarm never went off,S
+alarm not set,S
+alarm went off late,S
+alien invasion,S
+allergies,S
+always run late,S
+emergency at home,S
+angry,S
+animal got out,S
+animal sick,S
+another person,S
+anxiety attack,S
+apocalypse,S
+apologies,S
+argument,S
+argument with spouse,S
+argument with partner,S
+arrested,S
+nurses office,S
+baby,S
+babysitter didnt show up,S
+bad directions,S
+bad hair day,S
+bad memory,S
+barricade,S
+bathing,S
+bathroom,S
+alarm batteries died,S
+sick,S
+bellyache,S
+bike chain broke,S
+bike stolen,S
+blame kids,S
+blocked driveway,S
+blocked path,S
+neighbor stopped me,S
+boredom,S
+broken car,S
+break up,S
+boss called,S
+breakdown,S
+breakfast,S
+broke heel,S
+broken alarm clock,S
+broken bone,S
+broken lights,S
+broken watch,S
+herd,S
+bus didnt show up,S
+bus running late,S
+busy,S
+busy with chores,S
+busy talking,S
+cab,S
+caffeine,S
+on a call,S
+canceled flight,S
+car issue,S
+car failed,S
+car not working,S
+car repair,S
+car stalled,S
+car not charged,S
+carpool issue,S
+cat died,S
+cell battery died,S
+childs appointment,S
+child running rate,S
+children being trouble,S
+children delayed me,S
+children woke up in middle of night,S
+class,S
+class right before,S
+clock broke,S
+clock stopped working,S
+closed road,S
+coffee,S
+coffee order took too long,S
+coffee run,S
+line at coffee shop,S
+coffee spilled,S
+cold,S
+collapsed,S
+collision,S
+conflict,S
+schedule conflict,S
+confused times,S
+cops,S
+couldnt leave on time,S
+couldnt be bothered,S
+couldnt find uber,S
+court,S
+covid,S
+crashed car,S
+crazy morning,S
+crowded,S
+cut shaving,S
+dad didnt have coffee,S
+daycare drop off,S
+daylight savings,S
+dead relative,S
+death of a loved one,S
+delay,S
+dentist,S
+detour,S
+diarrhea,S
+did not care,S
+did not sleep,S
+didnt leave house on time,S
+didnt want to go,S
+didnt confirm time,S
+didnt feel like it,S
+didnt feel well,S
+didnt get out of bed on time,S
+missed wake up call,S
+didnt hear alarm,S
+didnt have a ride,S
+didnt give myself enough time to get ready,S
+didnt know,S
+didnt know the time,S
+didnt set alarm,S
+didnt sleep well,S
+didnt want to come,S
+dinner,S
+directions,S
+dirty laundry,S
+disease,S
+disorganization,S
+dizzy,S
+doctor,S
+dog had accident,S
+dog got out,S
+dog ran off,S
+dog wouldnt come inside,S
+doing makeup ,S
+doing work,S
+dont care,S
+dont feel well,S
+dont want to go,S
+dont want to be there ,S
+doomscrolling,S
+door locked,S
+double booked,S
+downpour,S
+dr appt,S
+dressing up,S
+drive kids,S
+drive sibling,S
+driveway blocked,S
+dropping off child,S
+drunk,S
+dryer broke,S
+earthquake,S
+eating,S
+eating breakfast,S
+electricity went out,S
+elevator failure,S
+emergency about kids,S
+emergency cleanup,S
+engine,S
+engine blew,S
+engine blown,S
+entrance blocked,S
+er,S
+exam,S
+exhausted,S
+exhaustion,S
+fainted,S
+fall,S
+family,S
+family death,S
+family funeral,S
+family member is sick,S
+food line too long,S
+fatigue,S
+faulty alarm clock,S
+feeling ill,S
+feeling sick,S
+feeling unwell,S
+fell,S
+fell asleep,S
+fell asleep doing homework,S
+fell down stairs,S
+fever,S
+fight,S
+fire drill,S
+fire in house,S
+fire in kitchen,S
+flight delay,S
+flooded road,S
+flu,S
+food poisoning,S
+food took too long,S
+forgetfulness,S
+forgetting,S
+forgetting about event,S
+forgot about class,S
+forgot about daylight savings,S
+forgot about it,S
+forgot about meeting,S
+forgot location,S
+forgot keys,S
+forgot time,S
+forgot day,S
+forgot lunch,S
+forgot my keys,S
+forgot to set clock,S
+forgot what time meeting was,S
+forgot when to be there,S
+forgot had to work,S
+friends,S
+funeral procession,S
+funeral,S
+garage door issues,S
+gas,S
+getting coffee,S
+getting children to daycare,S
+getting gas,S
+getting in an accident,S
+good show on tv,S
+had to take a call,S
+got a ticket,S
+got arrested,S
+got caught up,S
+got coffee,S
+got distracted,S
+got drunk last night,S
+got held up,S
+got hung up,S
+got hurt,S
+got injured,S
+got into an accident,S
+got lost on the way,S
+got sick,S
+got stuck helping neighbors,S
+got the time wrong,S
+gps malfunction,S
+grabbing coffee,S
+grandma died,S
+had a meeting that went long,S
+had a prior commitment,S
+had a work call,S
+had an important call,S
+had the time wrong,S
+had to buy lunch,S
+had to clean something,S
+had to do something else,S
+had to drop someone off,S
+had to find babysitter,S
+had to go back for assignment,S
+had to help a friend,S
+had to iron clothing,S
+had to make a stop,S
+had to pick something up,S
+had to run an errand,S
+had to shower,S
+had to take care of kid,S
+had to take family member to doctor,S
+had to take kids to school,S
+had to talk to teacher,S
+had to use bathroom,S
+hail,S
+hair was bad,S
+half day,S
+hangover,S
+hate boss,S
+hate job,S
+hate my job,S
+hate work,S
+had wrong time written down,S
+heat,S
+held up in meeting,S
+helped someone,S
+helping,S
+time preference,S
+hit a deer,S
+hit by a car,S
+hit snooze too many times,S
+hit something,S
+hit too many red lights,S
+holiday,S
+home repair,S
+hospital,S
+hot water heater broke,S
+house burned down,S
+house fire,S
+house flooded,S
+hungry,S
+hurricane,S
+hurried,S
+hurt,S
+hurt myself,S
+mental illness,S
+out sick,S
+did not know where to go,S
+felt sick,S
+forgot computer,S
+forgot work was today,S
+got in an accident,S
+got into a car accident,S
+running stomach,S
+unexpected appointment,S
+had to change clothes,S
+had to do household chores,S
+had to pick my kids up,S
+had to poop,S
+had to run,S
+ had to take a phone call,S
+have cancer,S
+have no excuses,S
+missed alarm,S
+needed air in tires,S
+needed to stop at store,S
+needed to talk to someone,S
+slept late,S
+stayed up late,S
+doctor visit,S
+was busy,S
+was in the bathroom,S
+was injured,S
+was on the phone,S
+was out late last night,S
+was pulled over by police,S
+was showering,S
+was studying,S
+wasnt feeling good,S
+went to pay school fees,S
+went to se headmaster,S
+witnessed an accident,S
+woke up late,S
+lazy,S
+icy road,S
+ill,S
+too tired,S
+improper planning,S
+inattention,S
+inclement weather,S
+inebriated,S
+influenza,S
+insomnia,S
+irresponsible,S
+issue with childcare,S
+jail,S
+personal,S
+jeans werent dry,S
+jury duty,S
+just because,S
+keys,S
+kid got sick,S
+kid slept late,S
+kid not feeling well,S
+kid woke up late,S
+kids cranky,S
+kids made you late,S
+kids needed help,S
+kids school called,S
+lack of resources,S
+late alarm,S
+late bus,S
+late for subway,S
+late night,S
+late train,S
+late transportation,S
+late uber,S
+laundry,S
+laundry not done ,S
+left house late,S
+left late,S
+lights went out,S
+locked keys in car,S
+locked out of house,S
+long lines,S
+long train,S
+lost backpack,S
+lost important item,S
+lost purse,S
+lost something,S
+low on gas,S
+lunch plans,S
+made a wrong turn,S
+transmission issues,S
+medical concerns,S
+meeting,S
+meeting conflict,S
+mentally drained,S
+mess,S
+misjudged time,S
+misplaced keys,S
+misread location,S
+misread schedule,S
+misread the time,S
+missed public transportation,S
+missed rideshare,S
+missed train,S
+mistake,S
+misunderstanding,S
+mom,S
+mom didnt have coffee,S
+money,S
+moose,S
+not feeling well,S
+mother in town,S
+moving slow,S
+alarm clock didnt work,S
+bike was stolen,S
+car developed a problem on the way,S
+car was in the shop,S
+car wont go,S
+child was running temperature,S
+child taking too long,S
+children are sick,S
+dad died,S
+dog ate it,S
+goldfish died,S
+dog got sick,S
+mom called,S
+mom died,S
+other job called,S
+pants shrunk,S
+parent died,S
+spouse died,S
+water stopped working,S
+nanny quit,S
+natural disaster,S
+nausea,S
+navigation,S
+need gas,S
+needed to stop for food,S
+needed to stop for gas,S
+needed breakfast,S
+needed by someone,S
+needed coffee,S
+needed fuel,S
+needed gas,S
+needed to drop kids off,S
+ needed to finish something,S
+needed to pick something up,S
+needed to poop,S
+neglect,S
+neighbor in need,S
+neighbor interrupted,S
+nervous,S
+new to the area,S
+no alarm,S
+no alarm clock,S
+no babysitter,S
+no keys,S
+no breakfast,S
+no child care,S
+no clean clothes,S
+no clothes to wear,S
+no coffee,S
+no electricity,S
+no excuse,S
+no fuel,S
+no gas,S
+not hot water,S
+no money for uber,S
+no parking,S
+no power,S
+no public transport,S
+no reason,S
+no ride,S
+no sitter,S
+no sleep,S
+no toll money,S
+no transportation,S
+no wifi,S
+nosy neighbor,S
+not caring,S
+not getting enough sleep,S
+not ready,S
+nothing to wear,S
+old,S
+other people,S
+other person,S
+oversleeping,S
+parade,S
+pardon,S
+parents,S
+parents fell,S
+parking,S
+partied hard last night,S
+partner made us late,S
+partner needed me,S
+peed oneself,S
+people,S
+period,S
+pets,S
+phone did not charge,S
+pipe burst,S
+plane late,S
+planned poorly,S
+plans right before this,S
+plumbing issue,S
+police tape,S
+pooped self,S
+poor time management,S
+poor timing,S
+pothole,S
+practice,S
+pregnant,S
+preoccupied,S
+pressed snooze,S
+previous engagement,S
+printing papers out,S
+problems with kids,S
+prior commitment ran long,S
+procrastinated,S
+protests,S
+public transit,S
+public transport,S
+public transport running late,S
+pulled over by police,S
+pulled over for speeding,S
+ran for coffee,S
+two commitments at once,S
+red light,S
+repairman,S
+restroom,S
+road block,S
+route detour,S
+ruined clothes,S
+run,S
+rush hour,S
+sad,S
+schedule mixup,S
+scheduling error,S
+school,S
+school bus,S
+school bus did not arrive,S
+school busses,S
+school drop off,S
+school closed,S
+school program,S
+school zone,S
+self care,S
+service provider scheduling,S
+sex,S
+shower,S
+showering,S
+sibling was slow,S
+shut down,S
+emergency appointment,S
+sick pet,S
+sick relative,S
+sick spouse,S
+sickness,S
+sitter canceled,S
+slipped and fell,S
+slipped my mind,S
+slow drivers,S
+slow walkers,S
+snoozed alarm,S
+snow on road,S
+so hungry had to eat,S
+social media,S
+somebody died,S
+someone else held you up,S
+someone needed help,S
+someone needed you to call,S
+someone talking to you,S
+son is sick,S
+sorry,S
+speeding ticket,S
+spill,S
+spillage,S
+spilled coffee,S
+spilled coffee on clothes,S
+spilled on clothes,S
+spouse needed something,S
+spouse partner,S
+stalled vehicle,S
+starbucks,S
+stayed out late,S
+stolen car,S
+stomach ache,S
+stomach cramps,S
+stop for coffee,S
+stopped at starbucks,S
+stopped for gas,S
+stopped by cop,S
+stopped by police,S
+stopped for coffee,S
+stopped for food drink,S
+stopped to eat,S
+stopped to get breakfast,S
+stopped to grab coffee,S
+stuck,S
+stuck at bank,S
+stuck at work,S
+stuck behind bus,S
+stuck behind slow driver,S
+stuck behind slow person,S
+stuck elevator,S
+stuck in meeting,S
+stuck in drive thru,S
+stuck on a phone call,S
+stuck shoveling snow,S
+subway holdup,S
+surgery,S
+swamped with work,S
+taking care of family,S
+taking child to daycare,S
+taking kid to school,S
+talking,S
+talking on the phone,S
+talking to friends,S
+tantrum from child,S
+tardy,S
+teacher meeting,S
+tending cat,S
+tending dog,S
+tending kids,S
+terrorism,S
+bank took too long,S
+bus was running late,S
+power went out,S
+there is no excuse,S
+there was traffic,S
+things got busy,S
+thought I was off,S
+thought it was Saturday,S
+thought start time was later,S
+ throwing up,S
+thunderstorm,S
+time change,S
+tire blew,S
+tired from work previous day,S
+too locked in on homework,S
+too  long in shower,S
+took longer than expected,S
+tooth ache,S
+tornado,S
+tow truck,S
+traffic congestion,S
+traffic light broken,S
+traffic was heavy,S
+traffic was terrible,S
+train delay,S
+train didnt come on time,S
+train on tracks,S
+train tracks,S
+train was running slow,S
+transit,S
+transit delay,S
+transport,S
+travel complications,S
+tree down in road,S
+tree fell on car,S
+tree in street,S
+tripped and fell,S
+tying shoes,S
+typhoon,S
+uber,S
+uber ran late,S
+uber strike,S
+underestimated time needed,S
+underestimated travel time,S
+unorganized,S
+unwell,S
+up all night,S
+up late,S
+up too late,S
+upset ,S
+upset stomach,S
+urgent matters,S
+vehicle,S
+vehicle breakdown,S
+vehicle fault,S
+vehicle malfunction,S
+little self discipline,S
+virus,S
+visitors in home,S
+vomiting,S
+waited till last minute,S
+wake up late,S
+wardrobe malfunction,S
+walking,S
+was cleaning,S
+was doing laundry,S
+was doing dishes,S
+was eating late,S
+was lazy ,S
+was too busy,S
+was washing dishes,S
+wasnt aware of schedule,S
+wasnt feeling well,S
+wasnt sure where to go ,S
+watch died,S
+watch stopped,S
+watch was wrong,S
+watching show,S
+watching tv,S
+water leak,S
+waylaid,S
+went to bed late,S
+were far away,S
+wife,S
+worked late,S
+woke up sick,S
+worked overtime,S
+workers at home,S
+wrong address,S
+wrong date,S
+wrong directions,S
+wrong time,S
+wrong time on clock,S
+wrong turn,S
+wrong way,S
+were sick,S
+had no underwear,S
+child overslept,S
+parents overslept,S
+spouse is sick,S
+parent sick,S
+dog died,S
+pet died,S
+break in,S
+sick animal,S
+asleep ,S
+sleep,S
+sleepy,S
+sleepiness,S
+slept in late,S
+something broke,S
+things came up,S
+got stopped by someone,S
+stopped to shop,S
+was helping someone,S
+ice storm,S
+store,S
+rainstorm,S
+caught in traffic,S
+stuck behind train ,S
+stuck behind tractor,S
+bus delay,S
+engine problem,S
+died,S
+tiredness,S
+tree,S
+tire,S
+getting ready,S
+heavy traffic,S
+baby sick,S
+kids sick,S
+mom was sick,S
+cat is sick,S
+bad weather,S
+death,S
+father,S
+no water,S
+the weather,S
+over worked,S
+roadwork,S
+working,S
+homework,S
+dont care about it ,S
+clock,S
+car,S
+kids,S
+parent or spouse died,S
+children are sick and need medical care,S
+mentally ill and forgot to take medication,S
+didnt change clock for daylight savings,S
+accident on the road,S
+alarm set wrong,S
+no gas in car,S
+child had dr appointment,S
+went to wrong building,S
+delay waking up,S
+celebration,S
+husband,S
+idiots,S
+transmission,S
+someone elses car accident,S
+daycare,S
+busy at another meeting,S
+didnt put event in calendar,S
+kid,S
+wrong time thought to be correct time,S
+conflicting schedule,S
+just a late person,S
+dropping off a kid,S
+car developed fault,S
+old man,S
+old woman,S
+bank,S
+dog eating hw,S
+dog needs to go to vet,S
+babysitting,S
+bathroom business,S
+clothes,S
+cant find important item,S
+buffalo herd,S
+delayed for food,S
+dog wouldnt pee quickly,S
+boss,S
+coffee shop was busy,S
+conflicting event scheduled,S
+didnt leave early enough,S
+terrorist attack,S
+changing jobs,S
+am sick today,S
+didnt want to stay long anyways,S
+walked,S
+new place,S
+pet threw up and had to clean it,S
+flat,S
+meeting with others,S
+weather related,S
+had to deal with a last minute issue,S
+got caught up in a conversation,S
+unexpected meeting ran long,S
+had to wait for a ride,S
+executive dysfunction,S
+makeup,S
+got a call i had to take,S
+realized they had two commitments at once,S
+dropping off a child you dont normally have to,S
+road hazard,S
+snowplow in my driveway,S
+drove into a ditch,S
+had to dig car out,S
+ran into unforseen problem,S
+dog,
+walking dogs,
+interview,
+too busy,
+carbon monoxide alarm,
+ironing,
+exercise,
+jam,
+fell off bike,
+taxi,
+chores,
+school bus late,
+got a flat tire,
+bus left me,
+elevator got stuck,
+event out of my control,
+waiting on someone else,
+busy morning,
+forgot schedule,
+theft,
+bad road,
+snow fall,
+running,
+curfew,
+blew it off,
+forgot essentials at home,
+running errands,
+slippery roads,
+blackout,
+caring for siblings,
+cleaning the house,
+delayed transit,
+friend in hospital,
+grandma passed away,
+icy roads,
+call from mother,
+puncture,
+car puncture,
+clothes in the wash,
+too much to do,
+vet,
+stranded,
+faulty vehicle,
+playing hooky,
+car repossessed ,
+unmotivated,
+mistaken about time,
+elderly relative sick,
+unforeseen circumstances,
+bed head,
+burnout,
+girlfriend cheated,
+boyfriend cheated,
+boss annoying,
+couldnt clock in,
+metro not working,
+road diversion,
+miscalculated,
+parking difficulties,
+ambulance,
+lack fare,
+engaged elsewhere,
+unaware,
+poor roads,
+incompetent,
+missed school bus,
+couldnt get cab,
+closed highway,
+caregiving duty,
+tolls,
+dead phone,
+period cramps,
+didnt finish work,
+shower wouldnt get hot,
+commitments,
+someone in hospital,
+burgled house,
+loss of bus fare,
+long queue at gas station,
+long queue at bank,
+sore throat,
+wind,
+carelessness,
+no caregiver,
+keys missing,
+delay at the station,
+drama,
+class before went late,
+unexpected phone call,
+road rage,
+forgot important documents,
+out of town,
+kids were slow,
+cleaned up dog mess,
+took dog to vet,
+robbery,
+running behind,
+game,
+going somewhere before,
+doing other duties,
+clothes did not finish,
+clock change,
+giving birth,
+needed to attend to pet,
+movie,
+had stomach problems,
+got time confused,
+parental responsibilities,
+trouble finding the place,
+down with flu,
+couldnt pick an outfit,
+fashion disaster,
+slow day,
+no energy,
+lack of means of transport,
+parents couldnt drive me,

@@ -42,11 +42,11 @@ library(psych)
 #DATA PREP
 
 #upload ratings and fluency
-raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/fluency.csv")
-ratings<-read.csv("../forager_semantigories/data/semantigories_data_10_20_24/ratings.csv")
+raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_6_6_25/fluency.csv")
+ratings<-read.csv("../forager_semantigories/data/semantigories_data_6_6_25/ratings.csv")
 
 #filter out pilot data
-start_date <- as.Date("2024-09-18")
+start_date <- as.Date("2024-06-05")
 ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
 ratings <- ratings %>%
   filter(roundStartTime >= start_date)
@@ -87,6 +87,12 @@ ids<-ratings_long%>%select(gameId,domain,ratedFluencyId)%>%unique() %>%
     domain == "Things you rescue from a burning house" ~ "Burning Home",
     TRUE ~ domain  
   ))
+
+
+ratings_tagged %>%
+  group_by(domain) %>%
+  summarise(unique_rating_count = n_distinct(gameId))
+
 ```
 
 
