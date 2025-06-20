@@ -40,12 +40,12 @@ library(broom)
 #Import fluency data
 ```{r}
 #Lexical data
-animals_lex_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")
-occupations_lex_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_lex_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
-classroom_lex_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
-excuses_lex_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
-burning_home_lex_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
+animals_lex_results <- read_csv(unz("../forager_semantigories/output/old_output/animals_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")
+occupations_lex_results <- read_csv(unz("../forager_semantigories/output/old_output/occupations_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
+beach_lex_results=read_csv(unz("../forager_semantigories/output/old_output/beach_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
+classroom_lex_results=read_csv(unz("../forager_semantigories/output/old_output/classroom_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
+excuses_lex_results=read_csv(unz("../forager_semantigories/output/old_output/excuses_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
+burning_home_lex_results=read_csv(unz("../forager_semantigories/output/old_output/burning_home_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
 
 all_lexical = rbind(animals_lex_results,occupations_lex_results,beach_lex_results,classroom_lex_results,excuses_lex_results,burning_home_lex_results)%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))) %>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))%>%select(Subject,Fluency_Item,domain)
 
@@ -62,15 +62,19 @@ lexical_subjects_per_domain <- all_lexical %>%
 ## Fluency Performance
 ```{r}
 #getting score percentiles for each domain
-fluency_scores <- all_lexical %>%
+fluency_percentiles <- all_lexical %>%
   group_by(Subject, domain) %>%
   summarise(fluency_score = n(), .groups = "drop") %>%
   group_by(domain) %>%
-  mutate(domain_percentile = ecdf(fluency_score)(fluency_score) * 100) %>% select(-Subject)%>%unique()
+  mutate(domain_percentile = ecdf(fluency_score)(fluency_score) * 100) %>% select(-Subject)%>%unique()%>%
   ungroup()
 
 #export
 write.csv(fluency_percentiles,"fluency_percentiles.csv")
+
+##TO DO
+#round to 1 decimal place, make sure all intervals represented, add boundary conditions somehow?
+#also sort this better
 
 ```
 
@@ -92,23 +96,6 @@ word_counts <- all_lexical %>%
     word_idio = 1 - prop_produced
   ) %>%
   ungroup()
-
-#Getting top 5 most popular words for each domain
-domain_top_words <- all_lexical %>%
-  group_by(domain, Fluency_Item) %>%
-  tally() %>%
-  left_join(totals, by = "domain") %>%  
-  mutate(
-    prop_produced = n / total_n,
-    word_idio = 1 - prop_produced
-  ) %>%
-  ungroup()%>%
-  group_by(domain) %>%
-  slice_max(order_by = n, n = 5, with_ties = FALSE) %>%
-  ungroup()
-
-#export
-write.csv(domain_top_words,"domain_top_words.csv")
 
 
 #Function that intakes a specific fluency list and returns top 3 most common words and 3 most uncommon words

@@ -46,8 +46,6 @@ fluency<- fluency %>% mutate(category_type = fct_recode(domain,
 #All fluency data to pull for ratings  
 fluency_unfiltered<-fluency
 
-
-
 #Drop unfinished games
 games = games %>%
   filter(games$endTime != "null")
@@ -138,35 +136,82 @@ fluency<- fluency%>%
   mutate(length = nchar(input)) %>%  
   filter(length>1)
 
-#Fixing a couple sep by spaces
-#Not applying to all to not accidentally catch compound words
-#fluency_to_fix <- fluency[c(0:4, 8,10),] 
-#fluency <- fluency[-c(1:6, 8, 10), ]
-
-#fluency_fixed <- fluency_to_fix %>%
- # separate_rows(input, sep = " ")
-
-#rejoining fixed values 
-#fluency<-rbind(fluency, fluency_fixed)
+#Writing txt files to run through evaluate_data, add new vocab if necessary
 
 #only including games w/ at least 4 entries 
 fluency<- fluency %>% group_by(fluencyId) %>%
   mutate(entry_count = n()) %>%   
   ungroup() %>%
-  filter(entry_count>4)%>% 
-  select(-entry_count)
+  filter(entry_count>4)
 
-#Writing txt files to run through vocab_check.py
+
+
 
 ### Write cleaned fluency files for each domain
-fluency$domain <- as.factor(fluency$domain)
+#convert to lower case, remove apostrophes & numbers, preserve spaces
 for (level in levels(fluency$domain)) {
-  subset_data <- fluency[fluency$domain == level, ]
+  subset_data <- fluency[fluency$domain == level, c("fluencyId", "input")]
+  subset_data$input <- tolower(subset_data$input)
   file_name <- paste0("../forager_semantigories/data/fluency_lists/check_fluency_", level, ".txt")
   write.table(subset_data, file = file_name, 
               row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)}
+```
 
-#These were then run through evaluate_data pipeline, participants ids noted for those whose resulting list had <4 entries & dropped below
+
+```{r}
+fluency$domain <- as.factor(fluency$domain)
+dir.create("../forager_semantigories/data/fluency_lists/", recursive = TRUE, showWarnings = FALSE)
+
+for (level in levels(fluency$domain)) {
+  subset_data <- fluency[fluency$domain == level, c("fluencyId", "input")]
+  print(paste("Processing level:", level))
+  print(head(subset_data))  # Check data
+
+  if (nrow(subset_data) == 0) {
+    print(paste("No data for level:", level))
+    next
+  }
+
+  # Lowercase and remove all non-letter characters except spaces
+  subset_data$input <- tolower(subset_data$input)
+  subset_data$input <- gsub("[^a-z ]", "", subset_data$input)
+
+  # Trim leading/trailing whitespace
+  subset_data$input <- trimws(subset_data$input)
+
+  # Drop empty strings after cleaning
+  subset_data <- subset_data[subset_data$input != "", ]
+
+  if (nrow(subset_data) == 0) {
+    print(paste("No valid entries left after cleaning for level:", level))
+    next
+  }
+
+  file_name <- paste0("../forager_semantigories/data/fluency_lists/check_fluency_", level, ".txt")
+  print(paste("Writing to:", file_name))
+
+  write.table(subset_data, file = file_name, 
+              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+}
+```
+
+
+```{r}
+#These were then run through evaluate_data pipeline, now dropping those with <4 found entries
+
+animals_evaluate<-read.csv(animals_evaluate.csv)
+occupations_evaluate<-read.csv(occupations_evaluate.csv)
+beach_evaluate<-read.csv(beach_evaluate.csv)
+classroom_evaluate<-read.csv(classroom_evaluate.csv)
+excuses_evaluate-read.csv(excuses_evaluate.csv)
+burning_home_evaluate<-read.csv(burning_home_evaluate.csv)
+
+
+
+
+
+
+
 #Need to automate below --
 #animals
 animals_fluency <- fluency %>% 
