@@ -39,79 +39,86 @@ library(broom)
 
 #Import fluency data
 ```{r}
-#Lexical data
-animals_lex_results <- read_csv(unz("../forager_semantigories/output/old_output/animals_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")
-occupations_lex_results <- read_csv(unz("../forager_semantigories/output/old_output/occupations_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_lex_results=read_csv(unz("../forager_semantigories/output/old_output/beach_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
-classroom_lex_results=read_csv(unz("../forager_semantigories/output/old_output/classroom_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
-excuses_lex_results=read_csv(unz("../forager_semantigories/output/old_output/excuses_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
-burning_home_lex_results=read_csv(unz("../forager_semantigories/output/old_output/burning_home_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
+#data
+animals_lex_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")
+occupations_lex_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
+beach_lex_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
+classroom_lex_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
+excuses_lex_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
+burning_home_lex_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
 
-all_lexical = rbind(animals_lex_results,occupations_lex_results,beach_lex_results,classroom_lex_results,excuses_lex_results,burning_home_lex_results)%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))) %>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))%>%select(Subject,Fluency_Item,domain)
+all_lexical = rbind(animals_lex_results,occupations_lex_results,beach_lex_results,classroom_lex_results,excuses_lex_results,burning_home_lex_results)%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))) %>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))
 
 #checking counts
 stopifnot((nrow(animals_lex_results)+nrow(occupations_lex_results)+ nrow(beach_lex_results) + nrow(classroom_lex_results) +
              nrow(excuses_lex_results) + nrow(burning_home_lex_results)) == nrow(all_lexical) )
 
-lexical_subjects_per_domain <- all_lexical %>%
-  group_by(domain) %>%
-  summarize(Subject = n_distinct(Subject))
+
 ```
 
 
 ## Fluency Performance
 ```{r}
 #getting score percentiles for each domain
-fluency_percentiles <- all_lexical %>%
-  group_by(Subject, domain) %>%
-  summarise(fluency_score = n(), .groups = "drop") %>%
-  group_by(domain) %>%
-  mutate(domain_percentile = ecdf(fluency_score)(fluency_score) * 100) %>% select(-Subject)%>%unique()%>%
-  ungroup()
+
+#compute fluency scores per subject + domain
+fluency_scores <- all_lexical %>%
+  group_by(SID, domain) %>%
+  summarise(fluency_score = n(), .groups = "drop")
+
+#split data per domain & calculate percentiles
+score_list <- fluency_scores %>%
+  group_split(domain) %>%
+  map_df(function(df) {
+    dom <- unique(df$domain)
+    ecdf_fun <- ecdf(df$fluency_score)
+    full_range <- seq(min(df$fluency_score), max(df$fluency_score))
+    tibble(
+      domain = dom,
+      num_items = full_range,
+      items_percentile = round(ecdf_fun(full_range) * 100, 1))})
 
 #export
-write.csv(fluency_percentiles,"fluency_percentiles.csv")
+write.csv(score_list,"fluency_percentiles.csv")
 
-##TO DO
-#round to 1 decimal place, make sure all intervals represented, add boundary conditions somehow?
-#also sort this better
+
 
 ```
 
 ## Entry Counts
 ```{r}
 #tallying # of participants who produced each word
-totals<- all_lexical %>%select(Subject,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
+totals<- all_lexical %>%select(SID,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
 
 fluency_scores <- all_lexical %>%
-  group_by(Subject, domain) %>%
+  group_by(SID, domain) %>%
   summarise(fluency_score = n(), .groups = "drop")
 
 word_counts <- all_lexical %>%
-  group_by(domain, Fluency_Item) %>%
+  group_by(domain, entry) %>%
   tally() %>%
   left_join(totals, by = "domain") %>%  
   mutate(
     prop_produced = n / total_n,
     word_idio = 1 - prop_produced
   ) %>%
-  ungroup()
+  ungroup() %>% rename("word"="entry", "frequency_percentile"="prop_produced") %>%select(domain,word,frequency_percentile)
 
 
 #Function that intakes a specific fluency list and returns top 3 most common words and 3 most uncommon words
 get_words <- function(words, domain_name, df = word_counts) {
   filtered <- df %>%
-    filter(domain == domain_name, Fluency_Item %in% words)
+    filter(domain == domain_name, word %in% words)
   
   top_words <- filtered %>%
-    slice_max(order_by = prop_produced, n = 3, with_ties = FALSE) %>%
-    select(Word = Fluency_Item, `Percent of Players Who Generated Word` = prop_produced) %>%
+    slice_max(order_by = frequency_percentile, n = 3, with_ties = FALSE) %>%
+    select(Word =word, `Percent of Players Who Generated Word` = frequency_percentile) %>%
     mutate(`Percent of Players Who Generated Word` = paste0(round(`Percent of Players Who Generated Word` * 100, 1), "%"),
            Type = "Your Top Words")
   
   bottom_words <- filtered %>%
-    slice_min(order_by = prop_produced, n = 3, with_ties = FALSE) %>%
-    select(Word = Fluency_Item, `Percent of Players Who Generated Word` = prop_produced) %>%
+    slice_min(order_by = frequency_percentile, n = 3, with_ties = FALSE) %>%
+    select(Word = word, `Percent of Players Who Generated Word` = frequency_percentile) %>%
     mutate(`Percent of Players Who Generated Word` = paste0(round(`Percent of Players Who Generated Word` * 100, 1), "%"),
            Type = "Your Most Unique Words")
   
