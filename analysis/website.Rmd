@@ -104,6 +104,7 @@ word_counts <- all_lexical %>%
   ) %>%
   ungroup() %>% rename("word"="entry", "frequency_percentile"="prop_produced") %>%select(domain,word,frequency_percentile)
 
+write.csv(word_counts,"item_frequency.csv")
 
 #Function that intakes a specific fluency list and returns top 3 most common words and 3 most uncommon words
 get_words <- function(words, domain_name, df = word_counts) {
