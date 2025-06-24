@@ -186,17 +186,23 @@ classroom_fluency<-read_csv(unz("../forager_semantigories/output/classroom_forag
 excuses_fluency<-read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Excuses") %>%select(-original_entry)
 burning_home_fluency<-read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Burning_Home") %>%select(-original_entry)
 
-#combine data, drop ids with <4 valid entries 
-all_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
-  ungroup() %>%filter(num_items>4)
+# combine data, get ids with <4 valid entries 
+too_few_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
+  ungroup() %>%filter(num_items<5)
 
+# drop ids with too few items
+cleaned_fluency = fluency %>% rename("SID"="fluencyId") %>% filter(!(SID %in% too_few_fluency$SID))
 
-#write cleaned txt files
-#note code added to forager on 6/23/25 cleans text of capitalizations & nonalpha characters
-domains <- unique(all_fluency$domain)
+#write cleaned files
+domains <- unique(cleaned_fluency$domain)
 for (d in domains) {
-  subset_data <- all_fluency %>% filter(domain == d)
+  subset_data <- cleaned_fluency %>%
+    filter(domain == d) %>%
+    rename(entry = input) %>%
+    select(SID, entry)
+  
   file_name <- paste0("../forager_semantigories/data/fluency_lists/semantigories_", d, "_fluency.txt")
+  
   write.table(
     subset_data,
     file = file_name,
