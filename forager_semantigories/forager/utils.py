@@ -5,6 +5,8 @@ import os
 import difflib
 import nltk
 import zipfile
+import re
+
 
 def trunc(word, df):
     # function to truncate fluency list at word
@@ -43,17 +45,29 @@ def prepareData(path, domain):
     else:
         df.columns = ['SID', 'entry']
 
+    # save uncleaned entries
+    df['original_entry'] = df['entry']
+
     # load labels
     labels = pd.read_csv('data/lexical_data/' + domain + '/USE_frequencies.csv', names=['word', 'logct'], header=None) 
 
     # set all replacements to actual word for all words in labels as the default
     replacements = {word: word for word in labels['word'].values}
 
-    # get values from df 
+   # Clean input entries
+    df['entry'] = (
+    df['entry']
+    .astype(str)
+    .str.lower()
+    .str.replace(r"[^a-z\s]", "", regex=True)
+    .str.replace(r"\s+", " ", regex=True)
+    .str.strip()
+)
+    # Compare with vocab
+    vocab_set = set(labels['word'].tolist())
     values = df['entry'].values
-    
-    # loop through values to find which ones are not in file
-    oov = [w for w in values if w not in labels['word'].values]
+    oov = [w for w in values if w not in vocab_set]
+
     if len(oov) > 0:
         replacement_df = df.copy()
         print("We did not find exact matches for " + str(len(oov)) + " items in our vocabulary. Any items for which we find a reasonable match will be automatically replaced. For all other OOV items, you may:")
@@ -84,10 +98,9 @@ def prepareData(path, domain):
                         trunc(word, df)
                     replacements[word] = "TRUNCATE"
             break        
-        df.replace(replacements, inplace=True)
+        df['entry'] = df['entry'].map(lambda x: replacements.get(x, x))
         
         # add an extra column to orig_df with the replacement word
-
         replacement_df['evaluation'] = replacement_df['entry'].map(replacements)
         # create a new column 'replacement' that is a copy of 'evaluation'
         replacement_df['replacement'] = replacement_df['evaluation']

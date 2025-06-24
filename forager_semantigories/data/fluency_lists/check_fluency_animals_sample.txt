@@ -1,6 +1,0 @@
-fluencyId	input
-16bf840a-7466-47c0-be59-cef1f2448d23	jumping spider
-16bf840a-7466-47c0-be59-cef1f2448d23	desert fox
-16bf840a-7466-47c0-be59-cef1f2448d23	insects
-16bf840a-7466-47c0-be59-cef1f2448d23	birds
-16bf840a-7466-47c0-be59-cef1f2448d23	bears

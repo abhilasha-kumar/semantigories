@@ -6015,3 +6015,258 @@ zoo worker,3.96
 zookeeper,2.44
 zoologist,2.51
 zoology professor,3.18
+street vendor,3.78
+artist and sculptor,3.32
+admin support,3.91
+clerical,3.35
+architecture,4.42
+mcdonalds,3.39
+taco bell,3.64
+wendys,1.99
+part time employment,4.53
+poker player,3.94
+warehouse picker,2.96
+fast food manager,4.66
+social media manager,4.71
+grocery clerk,3.73
+hospital technician,3.68
+maintenance technician,3.64
+video editor,4.56
+boat captain,4.49
+traffic coordinator,3.86
+airport management,4.66
+hvac specialist,3.0
+sound engineer,4.41
+watchman,3.01
+hotelier,2.39
+maintenance,4.55
+phone tech,4.59
+retail clerk,3.89
+city councilmen,2.23
+teaching,4.72
+engineering,4.8
+gardening,3.67
+caregiving,2.66
+mcdonalds worker,3.35
+housekeeping,3.24
+executioner,3.09
+traffic operator,4.21
+sleep specialist,4.21
+magistrate,3.71
+investor,3.96
+fast food,4.94
+footballer,3.69
+admin assistant,3.86
+vfx artist,2.75
+physical scientist,4.14
+medic,3.42
+mail carrier,4.15
+tv personality,4.46
+manufacturing,4.56
+quality control,4.93
+it support,5.51
+customer service specialist,4.1
+customer service rep,4.14
+daycare,3.3
+banking,4.35
+legal,5.08
+maintenance man,4.53
+commercial fisherman,3.47
+animal control officer,4.54
+delivery,4.59
+foley artist,3.48
+poker guy,3.95
+shelf stocker,2.45
+allergist,2.11
+lab attendant,3.54
+store greeter,2.25
+human resources officer,4.58
+doordasher,0.0001
+product engineer,4.37
+assistant director,4.58
+underwriter,2.64
+camera person,4.79
+hr admin,3.74
+tiler,1.91
+dental tech,4.01
+executive director,4.69
+cabin crew,4.03
+lawn care,3.97
+sub maker,4.09
+transcriptionist,1.38
+chimney sweep,3.41
+case worker,4.4
+finance manager,4.48
+dance teacher,4.6
+own business,5.34
+freelancing,2.64
+dog wrangler,2.92
+software engineering,4.48
+electrical engineering,4.27
+life insurer,3.53
+hospitality,3.9
+emergency service,4.65
+military service,5.02
+customer service agent,4.36
+cattle farmer,3.85
+street cleaner,3.88
+army general,4.92
+cash register worker,4.13
+mcdonalds chef,3.33
+technical support,4.68
+sheet metal mechanic,3.66
+air traffic control agent,4.42
+gateman,1.54
+radiographer,1.94
+lab scientist,4.0
+social media influencer,2.95
+laboratory technician,3.6
+laboratory scientist,3.96
+radio dj,4.16
+app developer,4.11
+funeral director,4.3
+military personnel,4.47
+teaching aid,4.43
+medical technologist,2.79
+it expert,4.56
+doctors assistant,4.33
+game developer,4.19
+bug tester,3.2
+inspector,4.25
+lawnmower man,2.7
+medical technician,3.68
+unloader,1.62
+company ceo,4.43
+law,5.46
+securities broker,3.73
+accounts receivable,2.81
+barrister,3.37
+annotator,1.56
+grocery store manager,3.97
+postmaster,3.14
+it worker,4.43
+customer rep,4.16
+landscaping,3.22
+digital marketer,2.94
+finance advisor,3.92
+logistics,3.86
+appliance repair,3.31
+investment advisor,3.95
+wholesale supplier,3.6
+legislator,3.2
+government aid,4.69
+hip hop artist,4.05
+counselling,3.45
+it help,5.72
+assistant rabbi,3.65
+house sitter,3.18
+gallery owner,4.33
+tax advocate,4.16
+tech analyst,3.94
+insurance investigator,3.8
+language teacher,4.67
+compliance staff,4.12
+payroll staff,3.74
+data entry,4.59
+call center,5.02
+meter reader,3.9
+inventor,3.59
+mail delivery person,4.32
+fast food server,4.34
+customer support,4.56
+sandwich artist,4.05
+assembly line,4.56
+tailoring,3.05
+customer service support,4.51
+nonprofit director,3.84
+security analyst,4.0
+ball player,4.81
+administrative staff,4.36
+pilates teacher,2.99
+lawmaker,3.07
+captain of a boat,4.49
+sales staff,4.75
+uber,3.96
+field worker,4.37
+tow truck driver,3.64
+actuarian,0.0001
+pc repair,4.16
+elevator repair,3.82
+tech consultant,4.03
+electromechanical engineering,2.55
+general relativity scientist,3.28
+pe specialist,3.61
+machine operator,4.22
+helpdesk,2.41
+daycare teacher,3.29
+cosplayer,2.41
+xray tech,2.42
+medical device sales,4.42
+state attorney,4.66
+trash person,4.39
+loader,3.1
+saw cutter,3.69
+coast guard,4.49
+private equity,4.25
+orthopedics,2.47
+land economist,3.85
+policeperson,0.0001
+marathoner,2.09
+food safety,4.83
+structural firefighter,3.31
+shopper,3.19
+rock climber,3.16
+museum tour guide,4.32
+website developer,4.15
+civil worker,4.31
+glass man,4.81
+wall street,4.84
+trash truck driver,4.1
+shipping agent,4.34
+farm work,4.72
+manual labor,4.19
+dry waller,3.26
+stock person,4.84
+daycare instructor,3.23
+baseballer,1.15
+tech,4.69
+day trader,3.77
+order selector,3.17
+finance worker,4.23
+amazon warehouse worker,3.83
+federal employee,4.41
+police chief,4.91
+customer service associate,4.16
+assembly line worker,4.19
+tire builder,3.63
+prison warden,3.6
+ai trainer,3.85
+childcare teacher,3.39
+hr assistant,4.09
+ai engineer,4.04
+tow operator,3.62
+karate instructor,3.42
+proctor,3.23
+tax assessor,2.88
+lab manager,4.31
+smith,4.89
+bank manager,4.75
+account manager,4.77
+front desk clerk,3.85
+installer,2.94
+pro golfer,3.34
+circus acrobat,2.7
+bike mechanic,3.72
+surgical technician,3.54
+pet walker,4.13
+hedge fund manager,3.68
+campaign manager,4.68
+assistant principle,4.19
+commentator,3.67
+marketing head,4.71
+piano tuner,2.89
+tech worker,4.24
+creative director,4.49
+ux researcher,3.1
+watch maker,4.2
+cabbie,2.62

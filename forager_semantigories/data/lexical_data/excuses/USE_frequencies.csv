@@ -163,7 +163,7 @@ lost glasses,4.3
 lost item,4.51
 sleeping late,4.49
 alarm clock issue,4.02
-alarm clock ,4.05
+alarm clock,4.05
 alarm clock broke,3.98
 alarm,4.28
 door wouldnt unlock,3.34
@@ -307,12 +307,12 @@ dog had accident,4.55
 dog got out,5.02
 dog ran off,4.65
 dog wouldnt come inside,3.47
-doing makeup ,4.36
+doing makeup,4.36
 doing work,5.44
 dont care,4.68
 dont feel well,4.67
 dont want to go,4.7
-dont want to be there ,4.7
+dont want to be there,4.7
 doomscrolling,0.0001
 door locked,4.34
 double booked,4.0
@@ -480,7 +480,7 @@ had to do household chores,3.49
 had to pick my kids up,4.83
 had to poop,3.66
 had to run,5.43
- had to take a phone call,5.0
+had to take a phone call,5.0
 have cancer,4.92
 have no excuses,3.95
 missed alarm,4.17
@@ -500,7 +500,7 @@ was showering,3.15
 was studying,4.42
 wasnt feeling good,3.67
 went to pay school fees,4.41
-went to se headmaster,3.21
+went to see headmaster,3.25
 witnessed an accident,3.95
 woke up late,4.18
 lazy,4.24
@@ -538,7 +538,7 @@ late train,4.81
 late transportation,4.5
 late uber,3.94
 laundry,4.06
-laundry not done ,4.05
+laundry not done,4.05
 left house late,5.05
 left late,5.16
 lights went out,4.58
@@ -608,7 +608,7 @@ needed coffee,4.69
 needed fuel,4.59
 needed gas,4.79
 needed to drop kids off,4.63
- needed to finish something,4.69
+needed to finish something,4.69
 needed to pick something up,4.77
 needed to poop,3.65
 neglect,3.79
@@ -795,15 +795,15 @@ there is no excuse,4.54
 there was traffic,4.83
 things got busy,4.68
 thought I was off,5.4
-thought it was Saturday,4.79
+thought it was saturday,4.79
 thought start time was later,5.03
- throwing up,4.4
+throwing up,4.4
 thunderstorm,3.25
 time change,5.47
 tire blew,3.77
 tired from work previous day,4.5
 too locked in on homework,3.95
-too  long in shower,4.46
+too long in shower,4.46
 took longer than expected,4.66
 tooth ache,3.34
 tornado,3.82
@@ -837,7 +837,7 @@ unwell,3.14
 up all night,5.5
 up late,5.3
 up too late,5.21
-upset ,4.61
+upset,4.61
 upset stomach,4.2
 urgent matters,4.05
 vehicle,4.76
@@ -856,12 +856,12 @@ was cleaning,4.39
 was doing laundry,4.05
 was doing dishes,4.11
 was eating late,4.73
-was lazy ,4.24
+was lazy,4.24
 was too busy,4.72
 was washing dishes,3.83
 wasnt aware of schedule,3.62
 wasnt feeling well,3.67
-wasnt sure where to go ,3.68
+wasnt sure where to go,3.68
 watch died,4.96
 watch stopped,4.72
 watch was wrong,5.06
@@ -893,7 +893,7 @@ dog died,4.85
 pet died,4.38
 break in,5.18
 sick animal,4.54
-asleep ,4.36
+asleep,4.36
 sleep,5.05
 sleepy,3.68
 sleepiness,2.56
@@ -907,7 +907,7 @@ ice storm,4.5
 store,5.02
 rainstorm,2.62
 caught in traffic,4.57
-stuck behind train ,4.43
+stuck behind train,4.43
 stuck behind tractor,3.72
 bus delay,4.26
 engine problem,4.73
@@ -930,7 +930,7 @@ over worked,5.11
 roadwork,2.05
 working,5.45
 homework,4.13
-dont care about it ,4.67
+dont care about it,4.67
 clock,4.43
 car,5.45
 kids,5.28
@@ -997,4 +997,1006 @@ road hazard,3.96
 snowplow in my driveway,2.15
 drove into a ditch,3.77
 had to dig car out,4.19
-ran into unforseen problem,1.9
+ran into unforeseen problem,3.16
+dog,5.1
+walking dogs,4.51
+interview,4.86
+too busy,4.72
+carbon monoxide alarm,3.21
+ironing,3.1
+exercise,4.68
+jam,4.17
+fell off bike,4.35
+taxi,4.19
+chores,3.54
+school bus late,4.67
+got a flat tire,3.94
+bus left me,4.76
+elevator got stuck,3.87
+event out of my control,4.95
+waiting on someone else,4.81
+busy morning,4.65
+forgot schedule,4.35
+theft,4.13
+bad road,5.06
+snow fall,4.53
+running,5.23
+curfew,3.37
+blew it off,4.11
+forgot essentials at home,3.53
+running errands,3.29
+slippery roads,3.56
+blackout,3.58
+caring for siblings,3.82
+cleaning the house,4.37
+delayed transit,3.9
+friend in hospital,4.89
+grandma passed away,4.04
+icy roads,3.5
+call from mother,5.04
+puncture,3.23
+car puncture,3.23
+clothes in the wash,4.27
+too much to do,5.58
+vet,3.9
+stranded,3.7
+faulty vehicle,3.59
+playing hooky,2.24
+car repossessed,2.55
+unmotivated,2.53
+mistaken about time,3.98
+elderly relative sick,3.93
+unforeseen circumstances,3.15
+bed head,4.94
+burnout,3.15
+girlfriend cheated,3.83
+boyfriend cheated,3.82
+boss annoying,4.24
+couldnt clock in,3.39
+metro not working,4.16
+road diversion,3.5
+miscalculated,2.5
+parking difficulties,4.02
+ambulance,4.06
+lack fare,3.9
+engaged elsewhere,4.19
+unaware,3.87
+poor roads,4.44
+incompetent,3.65
+missed school bus,4.5
+couldnt get cab,3.31
+closed highway,4.35
+caregiving duty,2.66
+tolls,3.3
+dead phone,4.94
+period cramps,3.31
+didnt finish work,4.1
+shower wouldnt get hot,3.44
+commitments,3.79
+someone in hospital,4.96
+burgled house,2.38
+loss of bus fare,3.86
+long queue at gas station,3.73
+long queue at bank,3.76
+sore throat,3.82
+wind,4.84
+carelessness,2.83
+no caregiver,3.11
+keys missing,4.3
+delay at the station,4.3
+drama,4.67
+class before went late,4.88
+unexpected phone call,4.17
+road rage,4.08
+forgot important documents,4.3
+out of town,5.21
+kids were slow,4.7
+cleaned up dog mess,3.88
+took dog to vet,3.86
+robbery,3.97
+running behind,4.96
+game,5.72
+going somewhere before,4.69
+doing other duties,4.29
+clothes did not finish,4.49
+clock change,4.4
+giving birth,4.62
+needed to attend to pet,4.15
+movie,5.16
+had stomach problems,4.35
+got time confused,4.45
+parental responsibilities,3.63
+trouble finding the place,4.49
+down with flu,3.95
+couldnt pick an outfit,3.36
+fashion disaster,4.25
+slow day,4.82
+no energy,5.2
+lack of means of transport,4.44
+parents couldnt drive me,3.41
+internet,5.06
+appointment,4.49
+transportation,4.57
+child sick,4.74
+pulled over,4.65
+drinking,4.71
+child,5.3
+out of fuel,4.71
+took too long to get dressed,4.35
+waiting for spouse,3.92
+had a wreck,3.96
+family issues,5.06
+waiting on spouse,3.92
+anxiety,4.45
+alarm didnt work,3.92
+was lazy today,4.22
+phone call went over,4.92
+waiting for train,4.7
+missed the bus,4.53
+child missed the bus,4.46
+being tired,4.69
+being sick,4.84
+sleeping in,4.56
+family troubles,3.98
+something important at home,5.16
+kid problems,4.78
+children,5.47
+out of gas,4.99
+power,5.52
+forgot alarm,4.12
+car broken,4.78
+had breakfast,4.6
+left too late,5.09
+crash,4.55
+dropping kids off at school,4.26
+walk the dogs,4.6
+wardrobe issues,3.78
+missed exit,4.23
+car wreck,3.95
+stopped to help an accident,4.44
+sick kid,4.63
+im sick,4.47
+thought I was off today,5.17
+couldnt get motivated,3.35
+important phone call,4.93
+automobile malfunction,3.2
+subway,4.05
+spouse,3.95
+dog ran away,4.62
+had a car accident,4.63
+alarm clock didnt go off,3.8
+too busy today,4.66
+forgot about appointment,4.25
+injured,4.51
+waking up late,3.93
+spilled coffee on yourself,3.6
+fire alarm,4.24
+vacation,4.4
+violin lesson,3.67
+traffic construction,4.61
+unexpected event,4.18
+car breakdown,4.08
+clock was wrong,4.38
+forgot the time,4.62
+taking relative to hospital for emergency,4.19
+no car,5.4
+police harassments,1.65
+woke up feeling unwell,3.1
+queueing,2.64
+car wasnt charged,3.64
+car broke,4.75
+fell back asleep,4.23
+lost my keys,4.35
+couldnt find the place,3.42
+got stuck helping the neighbors,4.02
+couldnt start car,3.42
+errand ran longer than expected,3.03
+important call,5.17
+transportation issues,4.48
+alarm off,4.27
+missed taxi,4.1
+domestic emergencies,3.53
+lost,5.39
+family member late,4.87
+bus off schedule,4.43
+bike broke,4.36
+school bus came late for the kids,4.53
+got a flat tire on my way,3.93
+my alarm did not go off,4.25
+kids school bus picked them up late,4.33
+lost time,5.34
+childcare,3.4
+alarm did not ring,4.16
+could not get party to leave on time,5.0
+couldnt find keys,3.38
+poor planning,4.68
+forgot appointment,4.25
+broken clock,4.3
+power died,5.03
+battery died,4.44
+couldnt find a belonging,3.33
+my car wont start,4.06
+i needed to drop off my kids,4.63
+i had a doctors appointment,4.21
+my alarm clock didnt work,3.8
+i got stuck in traffic,4.44
+flood,4.34
+i had an emergency,4.7
+my car broke down,4.72
+i locked my keys in the house,4.1
+kids to school,5.14
+cold shower,4.39
+emergency lane closure,3.91
+ride late,4.73
+engaged somewhere,4.32
+lost truck,4.57
+driving,4.9
+helping someone,4.72
+calling someone,4.88
+early appointment,4.44
+medical appointment,4.41
+prior thing ran long,4.51
+mugged,2.94
+arrested for speeding,3.63
+delayed public transport,4.06
+kid was sick,4.63
+clock was broken,4.3
+had to run errand,3.05
+road construction,4.78
+alarm failure,4.15
+no motivation to be on time,4.21
+better things to do,5.39
+car blocked in,4.28
+tire flat,3.94
+alarm issue,4.23
+no laundry,4.06
+forgot to eat,4.51
+didnt feel like going to work,4.15
+no money,5.56
+not motivated,4.14
+water outage,3.26
+lost way,5.3
+i was not feeling well,5.06
+i had a busy morning,4.64
+not ready in time,5.22
+car not starting,4.91
+wrong schedule,4.59
+drop kids off at school,4.73
+uber late,3.94
+forgot about the time,4.61
+my phone died,4.94
+car failure,4.65
+forgot the schedule,4.35
+alarm not going off,4.26
+power out,5.46
+didnt want to arrive early,3.95
+your child is sick,4.73
+procrastinating,2.7
+street construction,4.8
+there was an accident,4.69
+bad traffic,4.77
+stuck at train tracks,4.17
+rainfall,3.82
+lack of uber,3.91
+my alarm didnt go off,3.92
+public transit was delayed,3.89
+last minute doctors appointment,4.14
+mixed up schedule,4.35
+didnt hear my alarm,3.9
+my child was taking too long,4.91
+parking issues,4.39
+construction delays,3.94
+my kid got sick,4.6
+i had to change my clothes,4.64
+slumber,3.2
+distance,4.85
+forgot important thing at home,4.51
+alarm broken,4.18
+you were sick,4.86
+dog ate my homework,3.89
+witnessed a crime,3.98
+family issue,5.09
+on the phone,5.29
+had to help someone,5.33
+i had to do some household chores,3.49
+confused,4.47
+sick children,4.78
+car wont start,4.06
+garage door wouldnt open,3.41
+children sick,4.78
+previous appointment ran long,4.24
+forgot to be here,4.61
+alarm clock failure,3.96
+meeting ran overtime,3.87
+im lazy,4.11
+death of a family member,4.89
+alarm fail,4.11
+doing something else,5.09
+was not told,5.49
+went to wrong place,5.03
+alarm did not work,4.26
+appointment to go to,4.48
+i missed the alarm,4.17
+i missed the bus,4.53
+my child was sick,4.73
+i had a flat tire,3.94
+my phone went off,5.02
+my dog got out,5.0
+had a flat tire,3.94
+missed my bus,4.53
+broke my heel,3.8
+couldnt find my keys,3.38
+lost my phone,5.03
+couldnt find my coat,3.38
+lost my purse,3.93
+traffic was bad,4.76
+sitter,3.18
+appointments,3.95
+alarm failed,4.17
+sick kids,4.73
+distracted,3.88
+family drama,4.63
+left something at home,5.25
+altercation with stranger,3.09
+health reasons,4.81
+toilet,4.31
+sick dog,4.67
+subway was late,4.03
+didnt want to come in,4.16
+dr appointment,4.42
+no bus,4.82
+missing bag,4.6
+wrong shoes,4.59
+husband lazy,4.17
+got dirty,4.53
+long traffic,4.8
+death of family member,4.89
+i couldnt find my keys,3.38
+i had a family emergency,4.66
+broken foot,4.57
+was unwell,3.14
+wasnt meant to be up early,3.66
+stuck in the bathroom,4.3
+missed the train,4.59
+carpool was late,2.75
+had another appointment before,4.45
+didnt set my alarm,3.92
+baby duties,4.27
+had an emergency,4.7
+forgot essentials for work at home,3.53
+talking to someone,5.12
+family responsibilities,4.14
+held up,5.21
+electric went out,4.65
+sitter late,3.18
+forgot what time event started,4.45
+was using the bathroom,4.49
+child issues,4.94
+missed bus ride,4.36
+late bus ride,4.48
+ate late,4.3
+extremely sick,4.53
+accident on freeway,3.58
+had appointment,4.48
+got mugged,2.94
+eating meal,4.33
+alarm didnt ring,3.87
+late communication,4.59
+car damage,4.79
+dropped kid off at school,4.49
+taxi late,4.16
+mechanical issue,4.28
+many chores,3.54
+poor communication,4.54
+alarm clock died,4.02
+train late,4.81
+snowed in,2.88
+raining,3.72
+kids late,5.01
+had a family emergency,4.66
+babysitter,3.21
+accident on highway,4.28
+got tired,4.68
+fire in the house,5.15
+roadside breakdown,3.36
+family emergencies,3.56
+was running late,4.97
+had to run errands,3.3
+prior engagement ran long,4.11
+you got into an accident,4.66
+stopped for snacks,3.82
+could not find keys,4.36
+had to use the bathroom,4.51
+slept too long,4.16
+broke down,4.81
+transport delayed,4.08
+sudden headache,3.83
+friends issues,4.99
+highway accident,4.29
+time blindness,3.44
+doing laundry,4.05
+working late,5.09
+taxi delay,3.98
+car breaking down,4.64
+taking a child for check up,4.84
+missing a bus,4.62
+sudden illness,4.1
+calling in sick,4.62
+alarm clock failed,3.98
+car is broken,4.77
+missed ride,4.54
+had to go back,5.63
+emergencies,3.56
+i couldnt find my phone,3.42
+i overslept,2.43
+spilt coffee on clothes,2.9
+needing to poop,3.5
+stopping for coffee,4.18
+rainy day,3.74
+bus troubles,3.93
+plane troubles,3.92
+tree in the road,4.7
+didnt want to show up,4.16
+broke arm,4.48
+have friend in hospital,4.89
+death in family,5.21
+caught by a train,4.62
+kids are sick,4.73
+wreck on road,3.94
+cant find my keys,4.06
+roads are icy,3.5
+caregiving,2.66
+going to hospital,5.01
+missed the alarm,4.17
+take kids to school,5.08
+ailment,2.98
+engaged,4.52
+daylight savings time,3.74
+engine trouble,4.51
+public transit delay,3.98
+previous appointment ran late,4.22
+misread time,2.96
+failed alarm,4.17
+bad habit,4.22
+lawyer appointment,4.27
+court date,5.0
+pet sick,4.31
+forgot something and had to go back,4.56
+alarm broke,4.18
+garage door broke,4.1
+lost car keys,4.32
+water heater broke,3.52
+construction on the road,4.78
+i had a running stomach,4.35
+my child was running temperature,4.47
+my car developed a fault while i was on the way,4.39
+napping,3.02
+doctor appt,2.58
+doctors appt,2.58
+locked out,4.42
+the bank took long,4.94
+had another appointment,4.46
+my parent or spouse died,3.84
+my children are sick and need urgent medical care,4.0
+i am mentally ill and forgot to take medication,3.75
+was sent,5.15
+car wasnt working,3.67
+bus didnt come,4.08
+didnt change the clock for daylight savings,3.54
+dog pooped,2.88
+mental health day,4.71
+broken down car,4.74
+lack of transport,4.48
+home problems,5.1
+distance to work,4.82
+in jail,4.62
+in court,5.4
+bathroom time,4.53
+overworking,2.09
+faulty alarm,3.53
+delay on bus,4.26
+forgotten item,4.18
+breakfast line,4.56
+clock not working,4.39
+the dog got out,5.02
+child had doctor appt,2.58
+had to drop kids off,4.77
+car didnt start,4.14
+no means of transportation,4.51
+occupied,4.32
+carpool late,2.75
+stomach problems,4.35
+forgetting something,3.91
+train was delayed,4.13
+dog needed walking,4.55
+bus was not running,4.68
+doctors note,4.43
+missed turn,4.71
+slept through,4.17
+sleeping pills,3.93
+vehicle problems,4.62
+had to take my kid to hospital,4.68
+had a doctors appointment,4.21
+i got a puncture,3.23
+the bus left me,4.76
+pet got sick,4.3
+road closed,4.74
+had an important phone call,4.9
+lost address,4.79
+wrong time for alarm,4.24
+partner sick,4.56
+no alarm set,4.26
+bike got stolen,4.16
+didnt have anything to wear,4.09
+my mom called,4.98
+my dog got sick,4.65
+went to the wrong building,4.91
+forgot i had a meeting,4.51
+my other job called me,5.15
+parent slept in,4.03
+dog sick,4.67
+stomach pain,4.32
+health emergency,4.64
+had to go potty,3.26
+the kids,5.28
+dead car battery,4.4
+stuck at the bank,4.55
+my dog ate my homework,3.89
+clothes arent dry,3.47
+baby sitter,3.18
+hospital visit,4.75
+alarm never rang,3.61
+took a dog for a walk,4.71
+roadway closure,3.3
+fog,3.9
+helping a friend on the road,4.57
+i was stuck in traffic,4.45
+kids issues,4.93
+stuck in elevator,3.88
+fish died,4.72
+tripped,3.43
+didnt wake up early,4.06
+my dog was sick,4.67
+i miss my bus,4.67
+very little self disciple,3.37
+slept over,4.17
+other engagement,4.3
+car battery died,4.4
+had a work phone call,5.01
+unexpected family issue,4.17
+house work,5.52
+burned breakfast,4.13
+broken alarm,4.18
+didnt get wake up call,4.06
+pet ran out of the house,4.29
+had doctor appointment,4.34
+at nurses office,4.12
+forgot the keys,4.19
+metro wasnt working,3.56
+baby was feeling sick,4.58
+i was caught up in traffic,4.56
+i was not well in the morning,5.21
+bad car,5.19
+road accident,4.6
+unexpected interaction,3.96
+family member,5.06
+running errands in the morning,3.29
+had to take a shower,4.48
+plane crash,4.33
+family matter,5.2
+my car stopped,4.74
+i got a flat tire,3.94
+stalled,3.37
+house was on fire,5.14
+dont want to go in,4.7
+not enough sleep,4.92
+kids needed my help,4.86
+i had car trouble,4.69
+bus came late,4.65
+thought it was different day,5.18
+map estimate was shorter than actual driving time,3.8
+public transportation issue,4.45
+unexpected roadwork,2.05
+unexpected delay at previous appointment,3.85
+public transportation delay,4.16
+car did not start,5.12
+on a phone call,5.08
+snowing,3.1
+girlfriend,4.68
+car battery dead,4.4
+broken leg,4.45
+my car just wont go,4.06
+i got lost coming here,4.98
+unforeseen emergencies,3.02
+car wouldnt turn on,3.48
+fell down,4.81
+child lost phone,4.85
+partner lost phone,4.63
+client,4.54
+car malfunction,3.29
+blocked car,4.28
+child was running late,4.81
+forgot the day,4.61
+crying,4.56
+siblings,4.05
+car was out of gas,4.86
+kids were late,4.99
+no electric,4.71
+dog ate keys,4.03
+didnt add to calendar,3.91
+behind schedule,4.58
+lift,4.5
+stairs,4.14
+emergency with car,4.64
+got lost on way,5.19
+stuck in the elevator,3.88
+wife called,5.07
+husband called,4.9
+locked keys,4.11
+stress,4.73
+kids needed something,4.87
+alarm clock did not go off,4.03
+wife needed me,4.89
+chatting,3.77
+procrastination,2.96
+late night sleep,4.8
+an emergency at home,4.68
+lost cell phone,4.65
+ran errand,3.05
+taking a shower,4.45
+walking slow,4.55
+no taxi,4.19
+took too long to get ready,4.94
+prayer,4.42
+road jam,4.13
+train arrived late,4.5
+police check,5.02
+visitors,4.49
+car breaks down,4.4
+emergency came up,4.65
+delay by public transport,4.2
+donut run,3.31
+bad navigation,4.02
+crashed,4.04
+car didnt work,4.15
+watch didnt work,4.14
+locked out of car,4.39
+broken water pipe,4.14
+stopping at starbucks real quick,3.63
+snow hazard,3.9
+blocked in,4.31
+uber got lost,3.94
+missed the school bus,4.5
+no transport available for a long time,4.54
+unexpected events,4.17
+ran into someone,4.78
+ignorance,4.04
+time management,5.1
+forgot phone,4.55
+visitor,4.01
+public transport delay,4.2
+stop to get coffee,4.76
+kid drop off,4.66
+meal,4.48
+bad planning,4.81
+forgot venue,4.1
+kids wouldnt wake up,3.46
+ride was late,4.73
+tech issue,4.58
+disaster,4.39
+unforeseen incidents,3.13
+traffic backed up,4.16
+kid running late,4.68
+couldnt find wallet,3.35
+i missed the train,4.59
+belief,4.46
+family matters,4.67
+grandparents,3.88
+train jam,4.1
+bus fare hike,3.62
+presidential entourage,3.17
+had other errands,3.3
+gps failed,3.96
+had to stop for lunch,4.59
+was kidnapped,3.96
+high traffic,4.8
+didnt really want to be there,4.16
+clothes needed to dry,4.36
+coffee order took a long time,4.65
+bathroom issues,4.45
+did not wake up early,4.64
+my kid is sick,4.62
+spilled coffee on my clothes,3.57
+taking children to school,5.03
+street closures,3.37
+alarm issues,4.23
+not well,5.94
+subway problems,4.02
+cant find keys,4.06
+blocked,4.31
+locked out of building,4.37
+locker,3.95
+unforeseen event,3.16
+closure,4.11
+didnt look at the time,4.16
+no means of transport,4.6
+urgent issues,4.11
+transport delay,4.22
+argument with boyfriend,4.31
+clock stopped,4.29
+emergency room,4.64
+dropping kid to school,4.23
+child emergencies,3.55
+long queue at the gas station,3.73
+road under construction,4.74
+child problem,5.05
+long queue at the bank,3.76
+health problems,5.0
+talking to others,5.05
+doctor apt,3.66
+tree in road,4.7
+washer broke down,3.33
+sick family member,4.66
+got stains on clothes,3.43
+roads closed,4.39
+broke something,4.8
+power was out,5.45
+my bus was late,4.7
+no motivation,4.22
+personality trait,3.63
+caught at work,4.86
+other appointment went late,4.39
+had to drop off kids,4.77
+road traffic,4.7
+road blockage,3.0
+couldnt get dressed,3.39
+child got sick,4.71
+ran out of time,4.84
+forgot what time,4.61
+forgot to bring something,4.52
+time zone difference,4.53
+no clothes,4.71
+train problems,4.76
+personal emergency,4.6
+walked long distance,4.43
+my kid was sick,4.62
+no vehicle,4.75
+missing the bus,4.63
+working on something else,5.03
+coffee shop line,4.52
+spilled coffee on me,3.6
+health problem,5.12
+obligation,4.07
+car break down,4.94
+wet clothes,4.32
+car stopped,4.74
+public transportation issues,4.44
+carpool,2.75
+got caught up at work,4.81
+had to drop off the kids,4.76
+family funeral last night,4.31
+bathing late,3.67
+forgot to set clocks ahead for daylight saving,3.33
+had to drop off someone,4.85
+got stuck on a phone call,4.52
+boyfriend,4.59
+lab class ran late,4.22
+getting lost,5.17
+workout,4.02
+cant find important stuff,4.24
+medical reasons,4.73
+public transport delays,3.89
+was held up,5.2
+had other commitments,3.79
+lost along the way,5.03
+accident along the way,4.61
+wasnt aware of being scheduled,3.59
+home emergency,4.69
+childcare emergency,3.38
+lost something important,5.03
+animals,4.84
+red lights took too long,4.48
+had to stop and get gas,4.86
+left the house late,5.05
+miscalculated travel time,2.5
+had to help a neighbor,4.1
+needed to finish a task,4.38
+took longer than expected to get ready,4.56
+traffic was worse than expected,4.41
+had to take care of an urgent family matter,4.09
+child related,4.89
+meeting got out late,4.88
+looking for something,5.36
+waiting for someone,4.95
+babysitter late,3.21
+my children,5.44
+child being sick,4.71
+elevator broke,3.9
+my car is in the shop,4.77
+i had an unexpected appointment,4.04
+i needed to air up my tires,3.98
+work ran late,4.72
+appointment ran long,4.32
+forgot wallet,4.03
+had to bike,4.52
+had to walk,5.05
+car jam,4.15
+train broke down,4.58
+dog peed on you,3.1
+the car wont start,4.06
+didnt know what time to arrive,3.96
+delayed flight,4.11
+kids made me late,4.94
+arguing with spouse,3.77
+fast food line too long,4.76
+family situation,4.99
+alarm was off,4.27
+responsibilities,4.15
+previous obligations,3.95
+engine failure,4.47
+lost my wallet,4.12
+kids moving slow,4.54
+couldnt find it,3.43
+too long to get ready,5.07
+forgot you had to work,4.6
+kids at school,5.13
+pedestrians,3.44
+late babysitter,3.21
+poor sleep,4.77
+no car keys,4.35
+got puncture,3.23
+didnt wake up on time,4.07
+talking on phone,4.99
+dishwasher broke,3.28
+work call ran over,4.73
+forgot my shoes,4.35
+forgot my wallet,4.03
+pets had an accident,3.99
+children had an accident,4.63
+clothing ripped,3.92
+ill health,4.64
+house chores,3.54
+coffee stop,4.77
+helping someone else,4.64
+stolen wallet,3.96
+electricity was out,4.42
+couldnt find shoes,3.4
+kids were taking long,4.95
+pets wouldnt hurry and potty,2.99
+bad road conditions,4.72
+well pump broke,4.17
+got clothes dirty,4.31
+walk dog,4.79
+lost pet,4.4
+taking child to school,4.96
+emergency call from home,4.62
+walking siblings to school,3.98
+forgot what day it was,4.6
+doing homework,4.11
+behind slow car,4.64
+kids running late,4.8
+forgot shoes,4.35
+kid had appointment,4.37
+maintenance issue,4.47
+broken elevator,3.9
+dog emergency,4.57
+got stuck in jam,4.05
+trouble finding parking,4.19
+my kid needed attention,4.6
+transport was delayed,4.08
+ran into a friend,4.73
+forgot my house key,4.48
+it was raining,3.72
+the bus broke down,4.52
+the bus was late,4.71
+my bike broke down,4.34
+stayed out too late,4.45
+road repair,4.35
+not having transportation,4.53
+attending to family,4.29
+helping others,4.69
+spilled coffee on shirt,3.57
+dog had an accident,4.55
+didnt want to,4.17
+forgot what time it was,4.61
+stomach flu,3.83
+traffic lights,4.43
+forgetting alarm,3.76
+losing track of time,4.62
+running into unforeseen problems,3.16
+getting injured,4.47
+i slept through my alarm,3.92
+there was an accident on the road,4.58
+my car wouldnt start,3.48
+my dog ate my work,4.26
+snow in the driveway,3.61
+couldnt find child,3.42
+first day,5.72
+ride broke down,4.53
+emergency cleanup at home,3.43
+car ran out of gas,4.56
+alarm didnt sound,3.9
+accident on the way,4.69
+had to drop off my kid,4.65
+dog threw up and had to clean it,4.26
+i slept through the alarm,3.92
+im too tired,4.39
+emergency phone call,4.57
+car not running,5.02
+children missed the bus,4.48
+getting pulled over,4.6
+windy conditions,3.55
+forgot the meeting,4.51
+mistook time,3.07
+forgot item,4.3
+forgot event,4.52
+carpool pickup,2.72
+double parked,3.88
+bus late,4.71
+car towed,3.38
+demonstration,4.06
+parent is sick,4.4
+freeway closure,3.49
+street closure,4.08
+got caught in traffic,4.55
+wrote down time wrong,4.82
+sorry my cat died,4.53
+my mom died,4.85
+my dad died,4.75
+i forgot my computer,4.46
+i missed my bus,4.52
+i had to take my kid to school,4.85
+schedule issue,4.56
+thought it was sunday,4.83
+emergency call,4.66
+delayed transport,4.08
+lost the address,4.79
+plans,5.01
+windstorm,2.31
+election,5.08
+wrong place,5.22
+forgot homework,4.01
+too much traffic,4.79
+long line at coffee shop,4.5
+spouse was late,3.93
+didnt know they had work,4.16
+forgot to account for daylight savings,3.68
+workers strike,4.48
+inclimate weather,0.0001
+class ran late,4.65
+didnt know what to wear,4.1
+had to drop kids somewhere,4.47
+waiting for babysitter,3.2
+got time wrong,5.24
+hate manager,4.73
+off day,5.64
+slept too late,4.14
+forgot your keys,4.19
+got muddy on the way,3.6
+bus driver,4.49
+alarm not working,4.25
+stopped to get something to eat,4.62
+child drop off at school,4.73
+poor alarm,4.22
+the dog ate my homework,3.89
+i got a phone call,5.03
+i needed to stop at the store,4.71
+i got caught in traffic,4.55
+the train broke down,4.58
+my child is sick,4.73
+kids missed the bus,4.46
+alarm was not set,4.26
+medical issue,4.89
+blown tire,3.8
+public transportation,4.53
+unexpected delays,3.79
+weather emergency,4.49
+had a small emergency,4.64
+uber delay,3.83
+another meeting,5.05
+slept through an alarm,3.92
+crashed the car,4.03
+couldnt find the keys,3.38
+had to go back for an assignment,4.16
+hectic morning,3.33
+helped someone in need,4.78
