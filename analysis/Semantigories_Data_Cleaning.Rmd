@@ -25,7 +25,10 @@ library(tidyboot)
 #setwd(path)
 #Change paths
 games = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")
-fluency = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv")
+
+fluency <- read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv", stringsAsFactors = FALSE)
+fluency<-fluency%>%mutate(firstKeystroke = gsub("Z$", "", firstKeystroke))
+
 ratings = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/ratings.csv")
 rat = read_csv("../forager_semantigories/data/semantigories_data_6_13_25/rat.csv") %>% 
   unite("prompt", c(prompt1, prompt2, prompt3))
@@ -43,6 +46,7 @@ fluency<- fluency %>% mutate(category_type = fct_recode(domain,
                                     `thematic` = "Things at the beach",
                                     `adhoc` = "Excuses for being late", 
                                     `adhoc` = "Things you rescue from a burning house"))
+
 #All fluency data to pull for ratings  
 fluency_unfiltered<-fluency
 
@@ -138,13 +142,13 @@ fluency<- fluency%>%
 
 #Writing txt files to run through evaluate_data, add new vocab if necessary
 
-
-### Write cleaned fluency files for each domain
 fluency$domain <- as.factor(fluency$domain)
 dir.create("../forager_semantigories/data/fluency_lists/", recursive = TRUE, showWarnings = FALSE)
 
 for (level in levels(fluency$domain)) {
-  subset_data <- fluency[fluency$domain == level, c("fluencyId", "input")]
+  # Include firstKeystroke column here
+  subset_data <- fluency[fluency$domain == level, c("fluencyId", "input", "firstKeystroke")]
+  
   print(paste("Processing level:", level))
   print(head(subset_data))  # Check data
 
@@ -153,10 +157,10 @@ for (level in levels(fluency$domain)) {
     next
   }
 
-  # Trim leading/trailing whitespace
+  # Trim leading/trailing whitespace for input only
   subset_data$input <- trimws(subset_data$input)
 
-  # Drop empty strings after cleaning
+  # Drop empty input strings after cleaning
   subset_data <- subset_data[subset_data$input != "", ]
 
   if (nrow(subset_data) == 0) {
@@ -168,8 +172,9 @@ for (level in levels(fluency$domain)) {
   print(paste("Writing to:", file_name))
 
   write.table(subset_data, file = file_name, 
-              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
-}
+              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)}
+
+
 ```
 
 
@@ -179,6 +184,7 @@ for (level in levels(fluency$domain)) {
 #The above files were then run through evaluate_data pipeline, now dropping those with <4 found entries
 
 # Load in data
+#note these include timestamps
 animals_fluency<-read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Animals") %>%select(-original_entry)
 occupations_fluency<-read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Occupations") %>%select(-original_entry)
 beach_fluency<-read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","processed_data.csv")) %>% mutate(domain = "Beach") %>%select(-original_entry)
@@ -190,10 +196,20 @@ burning_home_fluency<-read_csv(unz("../forager_semantigories/output/burning_home
 too_few_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
   ungroup() %>%filter(num_items<5)
 
-# drop ids with too few items
+# save processed data with sufficient entries for RT analyses
+processed_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
+  ungroup() %>%filter(num_items>4)%>%
+  mutate(timepoint = format(timepoint, "%Y-%m-%dT%H:%M:%OS3"))
+
+write.csv(processed_fluency, "clean_full_fluency.csv", row.names = FALSE)
+
+
+# drop ids with too few items from raw data
 cleaned_fluency = fluency %>% rename("SID"="fluencyId") %>% filter(!(SID %in% too_few_fluency$SID))
 
-#write cleaned files
+
+
+#write indp cleaned files
 domains <- unique(cleaned_fluency$domain)
 for (d in domains) {
   subset_data <- cleaned_fluency %>%

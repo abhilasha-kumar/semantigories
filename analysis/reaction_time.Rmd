@@ -1,0 +1,268 @@
+---
+title: "Reaction Time"
+author: "Channing Hambric"
+date: "2025-07-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+
+```{r}
+library(tidyverse)
+library(purrr)
+library(lubridate)
+library(dplyr)
+library(tidyboot)
+library(fasttime)
+library(ggthemes)
+library(paletteer)
+```
+
+## Import cleaned fluency
+```{r}
+# note this is the processed data from participants w/ sufficient number of entries
+clean_fluency <- read.csv("clean_full_fluency.csv", stringsAsFactors = FALSE) %>%rename(firstKeystroke="timepoint")
+
+# getting time stamps into the right format
+clean_fluency <- clean_fluency %>%
+  mutate(
+    firstKeystroke_sec = str_extract(firstKeystroke, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"),
+    ms_str = str_extract(firstKeystroke, "(?<=\\.)\\d{1,3}$"),
+    ms_num = as.numeric(ms_str) / 1000,
+    firstKeystroke_parsed = as.POSIXct(firstKeystroke_sec, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
+    firstKeystroke_final = firstKeystroke_parsed + ms_num) %>%  select(-firstKeystroke,-firstKeystroke_sec, -firstKeystroke_parsed,-ms_str, -ms_num) %>%rename("keystroke"="firstKeystroke_final")
+
+options(digits.secs = 3)
+head(clean_fluency)
+```
+
+
+## Getting reaction times
+```{r}
+# Get fluency_rts and add entry_number
+fluency_rts <- clean_fluency %>%
+  arrange(domain, keystroke) %>%  
+  group_by(SID, domain) %>%                  
+  mutate(
+    ms_elapsed = as.numeric(difftime(keystroke, lag(keystroke), units = "secs")) * 1000,
+    entry_number = row_number()
+  ) %>%
+  ungroup() %>%
+  filter(SID != "990d04f5-bf7b-41c1-a61c-737e68f1cf48", ms_elapsed != 0) %>%
+  mutate(
+    domain = recode(domain, "Burning_Home" = "Burning Home"),
+    domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))
+  )
+
+# Load switches, drop first row and add entry_number
+switches <- read.csv("best_switches.csv") %>%
+  select(-X) %>%
+  rename(entry = Fluency_Item, SID = Subject) %>%
+  select(SID, entry, Switch_Value, domain,Cluster_Number) %>%
+  mutate(domain = recode(domain, "Burning_Home" = "Burning Home")) %>%
+  group_by(SID, domain) %>%
+  mutate(entry_number = row_number()) %>%  # assign entry_number first
+  slice(-1) %>%  # then drop first row per group
+  ungroup()
+
+# Join 
+fluency_rts_switch <- fluency_rts %>%
+  left_join(switches, by = c("SID", "domain", "entry","entry_number"))%>% mutate(
+    domain = recode(domain, "Burning_Home" = "Burning Home"),
+    domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))
+  )
+```
+
+## Initial Plots
+```{r}
+# eyeballing avg rts across domains
+fluency_rts_switch %>%
+  ggplot(aes(x = domain, y = ms_elapsed, fill = domain)) +
+  geom_boxplot(color = "black") +
+  labs(y = '', x = "", title = "") +
+  theme_few() + ylim(0,50000)+
+  scale_fill_paletteer_d("rcartocolor::Temps") 
+
+# eyeballing if rt changes across entry #s
+ggplot(fluency_rts_switch %>% filter(entry_number > 1), 
+       aes(x = entry_number, y = ms_elapsed, color = domain)) +
+  geom_smooth(method = "lm", se = TRUE) +
+  theme_few()
+
+# cluster vs switch rts
+fluency_rts_switch %>%
+  mutate(Switch_Value = recode(as.character(Switch_Value), "0" = "Cluster", "1" = "Switch")) %>%
+  group_by(domain, Switch_Value) %>%
+  tidyboot_mean(ms_elapsed, nboot = 100, na.rm = TRUE) %>%
+  ggplot(aes(x = domain, y = empirical_stat, fill = Switch_Value, group = Switch_Value)) +
+  geom_col(width = 0.8, position = position_dodge(width = 0.8)) +       
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1,    
+                position = position_dodge(width = 0.8)) +
+  theme_few() + labs(y="RT")+
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1))
+```
+## Calculating Optimal RT Metrics
+```{r}
+#code adapted from Zemla et al. (2023)
+
+#starts at cluster 0 - need to subtract 1 from cluster_number
+
+# add "switch cost" for each cluster (time to enter present patch, i.e., rt for 0th item in cluster)
+# there will be some NAs
+set_timing <- function(dat) {
+    dat[,cumrt:=NULL]
+    dat[,switchcost:=NULL]
+    tmp<-dat[switch==0,.(id,listnum,clusternum,switchcost=rt)]
+    setkey(tmp,id,listnum,clusternum)
+    setkey(dat,id,listnum,clusternum)
+    dat<-merge(dat,tmp,all.x=T)
+    dat[,cumrt:=cumsum(rt)-switchcost,keyby=.(id,listnum,clusternum)]       # time spent in patch after switch
+    dat[,maxswitch:=max(switch),keyby=.(id,listnum,clusternum)]             # how many items were listed in this patch
+    return(dat)}
+
+# total number of clusters, including clusters with only 1 item (left with no additional gain after switch)
+# calculate foraging curve
+oft_curve <- function(dat, cutoff=60000) {
+    total_num_clusters <- nrow(dat[,.N,keyby=.(id,listnum,clusternum)])   # includes 0s
+    gains <- c()
+    #rt_list <- seq(0,60000,100)            # faster for groups, slower for individuals
+    rt_list <- sort(unique(dat[cumrt<=cutoff,cumrt]))
+    for (rt_threshold in rt_list) {
+        gain <- 1 + sum(dat[(switch != 0) & (cumrt<=rt_threshold),max(switch),keyby=.(id,listnum,clusternum)][,V1])/total_num_clusters
+        gains <- c(gains, gain)
+    }
+    return(data.table(rt=rt_list,gain=gains))}
+
+switch_cost <- function(dat) {
+    return(mean(dat[switch==0,rt]))}
+
+within_patch <- function(dat) {
+    return(mean(dat[(switch!=0) & (switch==maxswitch),cumrt], na.rm=T))}     # na.rm=T drops clusternum==0 from calculation
+
+optimal_ror <- function(dat, curve=NULL) {
+    sc <- switch_cost(dat)
+    wip <- within_patch(dat)
+    if (is.null(curve)) {
+        curve <- oft_curve(dat)}
+    total_num_clusters <- nrow(dat[,.N,keyby=.(id,listnum,clusternum)])   # includes 0s
+
+    # rate of return
+    x1 <- -sc
+    y1 <- 1
+
+    slope_optimal <- 0
+    intercept_optimal <- 0
+    wip_optimal <- 0
+    xs <- curve[,rt]
+    for (i in seq(nrow(curve))) {
+        x2 <- curve[i,rt]
+        y2 <- curve[i,gain]
+        slope <- (y2-y1)/(x2-x1)    # rate of return
+        if (slope > slope_optimal) {
+            slope_optimal <- slope
+            wip_optimal <- x2
+        }
+    }
+    return(c(wip_optimal, slope_optimal))}
+
+
+find_slope <- function(dat, return_all_params=FALSE) {
+    sc <- switch_cost(dat)
+    wip <- within_patch(dat)
+    curve <- oft_curve(dat)
+
+    x1 <- -sc
+    y1 <- 1
+    x2_actual <- wip
+
+    a <- which(curve[,rt]<wip)
+    b <- which(curve[,rt]>=wip)
+    x2a <- curve[a[length(a)],rt]
+    y2a <- curve[a[length(a)],gain]
+    x2b <- curve[b[1],rt]
+    y2b <- curve[b[1],gain]
+    m <- (y2b-y2a)/(x2b-x2a)
+    b <- y2a - m*x2a
+    y2_actual <- m*wip + b
+
+    slope_actual <- (y2_actual-y1)/(x2_actual-x1)    # rate of return
+    if (return_all_params) {
+        c(sc, wip, slope_actual)
+    } else {
+        slope_actual
+    }}
+
+plot_oft <- function(dat) {
+    sc <- switch_cost(dat)
+    wip <- within_patch(dat)
+    curve <- oft_curve(dat)
+    total_num_clusters <- nrow(dat[,.N,keyby=.(id,listnum,clusternum)])   # includes 0s
+
+    # rate of return
+    x1 <- -sc
+    y1 <- 1
+    x2_actual <- wip
+
+    # interpolate to find y2
+    a <- which(curve[,rt]<wip)
+    b <- which(curve[,rt]>=wip)
+    x2a <- curve[a[length(a)],rt]
+    y2a <- curve[a[length(a)],gain]
+    x2b <- curve[b[1],rt]
+    y2b <- curve[b[1],gain]
+    m <- (y2b-y2a)/(x2b-x2a)
+    b <- y2a - m*x2a
+    y2_actual <- m*wip + b
+
+    #y2_actual <- 1 + sum(dat[(switch != 0) & (cumrt<=wip),max(switch),keyby=.(id,listnum,clusternum)][,V1])/total_num_clusters
+    slope_actual <- (y2_actual-y1)/(x2_actual-x1)    # rate of return
+    intercept_actual <- 1-slope_actual*-sc
+
+    vals <- optimal_ror(dat, curve=curve)
+    wip_optimal <- vals[1]
+    slope_optimal <- vals[2]
+    intercept_optimal <- 1-slope_optimal*-sc
+    
+oft_plot<-ggplot(curve,aes(x=rt,y=gain)) + geom_line() + geom_point(aes(x=-sc,y=1)) + geom_vline(xintercept=wip,linetype="dotted",color="red") + geom_abline(intercept=intercept_actual,slope=slope_actual,linetype="dashed") + geom_vline(xintercept=wip_optimal,linetype="dotted",color="green") + geom_abline(intercept=intercept_optimal,slope=slope_optimal,linetype="dotted") + theme_classic()
+    oft_plot
+    
+    
+#edit to be for domain
+    plot_byeduc <- function(dat) {
+    curve1 <- oft_curve(dat[EDUC_simple==1])
+    curve2 <- oft_curve(dat[EDUC_simple==2])
+    curve3 <- oft_curve(dat[EDUC_simple==3])
+    curve4 <- oft_curve(dat[EDUC_simple==4])
+    curve1[,EDUC:=1]
+    curve2[,EDUC:=2]
+    curve3[,EDUC:=3]
+    curve4[,EDUC:=4]
+    curve <- rbind(curve1,curve2,curve3,curve4)
+    curve[,EDUC:=factor(EDUC)]
+    ggplot(curve[rt<20000],aes(x=rt,y=gain,color=EDUC)) + geom_line()}
+    
+# calculate deviance from optimal for each participant
+# correlate with something else instead of age
+ror_per_person <- function(dat) {
+    ids <- unique(dat[,id])
+    ror <- data.table()
+    count <- 1
+    for (i in ids) {
+        x <- within_patch(dat[id==i])
+        y <- optimal_ror(dat[id==i])[1]
+        ror <- rbind(ror, list(id=i, wip=x, wip_optimal=y))
+        cat(count,i,'\n')
+        count <- count + 1
+    }
+    write.csv(ror,file="oft.csv",row.names=FALSE,quote=FALSE)
+    return(ror)}}
+```
+
+
+
+
