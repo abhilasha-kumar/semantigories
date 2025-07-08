@@ -387,5 +387,5 @@ ggplot(fluency_deviance_clean, aes(x = deviance, fill = domain)) +
 optimal_lm<-lm(data=fluency_deviance,deviance~domain)
 summary(optimal_lm)
 
-plots
+
 ```
