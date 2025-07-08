@@ -260,6 +260,7 @@ plots_domain <- lexical_results %>%
 
 #Getting N
 just_fluency<-all_indv %>%select(Subject,domain,fluency_score) %>%rename("N"="fluency_score") %>%na.omit() %>%unique()
+
 # Extract random model's nLL for each Subject x Group
 random_nLL_lookup <- all_models %>%
   group_by(Subject, domain) %>%
@@ -467,9 +468,6 @@ best_switches <- all_switches %>%
   filter(paste(domain, full_method) %in% paste(best_models$domain, best_models$full_method)) %>%
   mutate(Switch_Value = if_else(Switch_Value == 2, 1, Switch_Value))
 
-#save to use for ratings & RT analysis
-write.csv(best_switches,"best_switches.csv")
-
 #Calculate item_no consistently in all_lexical to use in joining
 items_lexical_data <- all_lexical %>%
   group_by(Subject, domain) %>%
@@ -492,8 +490,12 @@ switches_recoded <- best_switches %>%
     TRUE ~ NA_real_
   )) %>%
   group_by(Subject, domain) %>%
-  mutate(row_id = row_number() - 1) %>%  # Adjusting row_id to start at 0 to be able to drop first item
-  left_join(items_lexical_data, by = c("Subject", "Fluency_Item", "domain", "cattype", "row_id")) %>%
+  mutate(row_id = row_number() - 1) # Adjusting row_id to start at 0 to be able to drop first item
+  
+#save wide format to use for ratings & RT analysis
+write.csv(switches_recoded,"best_switches.csv")
+  
+switches_recoded<-switches_recoded%>% left_join(items_lexical_data, by = c("Subject", "Fluency_Item", "domain", "cattype", "row_id")) %>%
   rename(
     "semantic" = "Semantic_Similarity",
     "phonological" = "Phonological_Similarity",
@@ -571,8 +573,12 @@ sem_phon_model<-lm(data = switches_recoded_corr, semantic ~ phonological*domain)
 summary(sem_phon_model)
 car::Anova(sem_phon_model)
 ```
+## Word Stem Analyses
 
-
-
+```{r}
+#bring over from cogsci
+#waiting on phonemes.py to finish
+#try to look at how many clusters w/ shared word stems there areper domain
+```
 
 
