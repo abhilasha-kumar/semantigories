@@ -152,6 +152,7 @@ set_timing <- function(dat) {
   setDT(dat)
   dat[, SID := as.character(SID)]
   dat[, Cluster_Number := as.integer(Cluster_Number)]
+  # if these cols exist, delete them
   if ("cumrt" %in% names(dat)) dat[, cumrt := NULL]
   if ("switchcost" %in% names(dat)) dat[, switchcost := NULL]
 
@@ -214,7 +215,7 @@ oft_curve <- function(dat, cutoff = 60000) {
 }
 
 #testing
-#oft_curve(fluency_test_excuses)
+#oft_curve(fluency_opt)
 
 #average switch rts
 switch_cost <- function(dat) {
@@ -349,7 +350,36 @@ ror_per_person <- function(dat) {
   return(ror)
 }
 
+ror_per_person_domain <- function(dat) {
+  ids_domains <- unique(dat[, .(SID, domain)])
+  ror <- data.table()
+  
+  for (i in seq_len(nrow(ids_domains))) {
+    person <- ids_domains$SID[i]
+    dom <- ids_domains$domain[i]
+    subset_data <- dat[SID == person & domain == dom]
+    
+    x <- within_patch(subset_data)
+    y <- optimal_ror(subset_data)[1]
+    dev <- abs(x - y)
+    
+    ror <- rbind(ror, list(
+      SID = person,
+      domain = dom,
+      wip = x,
+      wip_optimal = y,
+      deviance = dev
+    ))
+  }
+  
+  return(ror)
+}
+
+
 ############
+
+x = ror_per_person(fluency_opt)
+y = ror_per_person_domain(fluency_opt)
 ```
 
 # RESULTS
