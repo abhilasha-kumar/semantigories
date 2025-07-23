@@ -42,11 +42,11 @@ library(psych)
 #DATA PREP
 
 #upload ratings and fluency
-raw_fluency<-read.csv("../forager_semantigories/data/semantigories_data_6_6_25/fluency.csv")
-ratings<-read.csv("../forager_semantigories/data/semantigories_data_6_6_25/ratings.csv")
+raw_fluency<-read.csv("../../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv")
+ratings<-read.csv("../../forager_semantigories/data/semantigories_data_6_13_25/ratings.csv")
 
 #filter out pilot data
-start_date <- as.Date("2024-06-05")
+start_date <- as.Date("2024-09-18")
 ratings$roundStartTime <- ymd_hms(ratings$roundStartTime, tz = "UTC")
 ratings <- ratings %>%
   filter(roundStartTime >= start_date)
@@ -73,8 +73,27 @@ ratings_tagged <- ratings %>%
   mutate(Pair = paste(firstWord, secondWord, sep = "_"))
 
 #convert to long format
-ratings_long <- ratings_tagged %>% select(-secondWord,-Pair) %>% rename(Word="firstWord")
-#separated out by domain, saved to csvs, ran through evaluate_data, tell it to treat switch as time point
+#separate out by domain, save separate text files for each domain, run through evaluate_data pipeline, treating switch designation as a timepoint
+ratings_long <- ratings_tagged %>% select(-secondWord,-Pair) %>% rename(Word="firstWord") #%>%
+ # select(domain, ratedFluencyId,Word,transition) %>%
+  #rename(entry = Word, id = ratedFluencyId)  
+
+# Split by domain
+#split_data <- split(ratings_long, ratings_long$domain)
+
+# Write each to a .txt file
+#walk(names(split_data), function(dom) {
+#  df <- split_data[[dom]] %>%
+ #   select(id, entry, transition)
+  
+ # write.table(df, 
+          #    file = paste0("ratings_", dom, ".txt"),
+           #   row.names = FALSE, 
+            #  col.names = TRUE, 
+           #   sep = "\t", 
+           #   quote = FALSE)
+#})
+
 
 #get list of gameIds and ratedFluencyId and recode domains
 ids<-ratings_long%>%select(gameId,domain,ratedFluencyId)%>%unique() %>%
@@ -100,16 +119,16 @@ ratings_tagged %>%
 ##CLEANED DATA 
 #Exclusions kept to not throw off designations but replacements incl
 #import clean data
-animals_clean<-read.csv("ratings_evaluations/animals_evaluation_results.csv") %>%mutate(domain="Animals")
-occupations_clean<-read.csv("ratings_evaluations/occupations_evaluation_results.csv")%>%mutate(domain="Occupations")
-beach_clean<-read.csv("ratings_evaluations/beach_evaluation_results.csv")%>%mutate(domain="Beach")
-classroom_clean<-read.csv("ratings_evaluations/classroom_evaluation_results.csv")%>%mutate(domain="Classroom")
-excuses_clean<-read.csv("ratings_evaluations/excuses_evaluation_results.csv")%>%mutate(domain="Excuses")
-burning_home_clean<-read.csv("ratings_evaluations/burning_home_evaluation_results.csv")%>%mutate(domain="Burning Home")
+animals_clean<-read.csv("ratings_evaluations/animals_evaluated_ratings.csv") %>%mutate(domain="Animals")
+occupations_clean<-read.csv("ratings_evaluations/occupations_evaluated_ratings.csv")%>%mutate(domain="Occupations")
+beach_clean<-read.csv("ratings_evaluations/beach_evaluated_ratings.csv")%>%mutate(domain="Beach")
+classroom_clean<-read.csv("ratings_evaluations/classroom_evaluated_ratings.csv")%>%mutate(domain="Classroom")
+excuses_clean<-read.csv("ratings_evaluations/excuses_evaluated_ratings.csv")%>%mutate(domain="Excuses")
+burning_home_clean<-read.csv("ratings_evaluations/burning_home_evaluated_ratings.csv")%>%mutate(domain="Burning Home")
 
 #put back into pairs format, double check against original ratings data
 all_ratings <- rbind(animals_clean, occupations_clean, beach_clean, classroom_clean, excuses_clean, burning_home_clean) %>%
-  rename("Switch" = "timepoint","ratedFluencyId"="SID") %>%
+  rename("ratedFluencyId"="SID") %>%
   group_by(ratedFluencyId, domain) %>%
   arrange(ratedFluencyId, row_number()) %>%
   mutate(origin = "self_designated",
@@ -189,6 +208,7 @@ ggplot(avg_idio_per_subject%>%mutate(domain = factor(domain, levels = c(
  # semi_join(test_subj, by = "ratedFluencyId")
 
 ratings_long_clean <- all_ratings %>% select(-Word2,-Pair) %>% rename(Word="Word1")
+#write.csv(ratings_long_clean,"self_ratings.csv")
 #avg cluster size
 cluster_info <- ratings_long_clean %>%
   group_by(ratedFluencyId, domain) %>%
@@ -240,25 +260,29 @@ emmeans(switch_ratings, pairwise~domain)
 ```{r}
 #just plotting averages
 #cluster size
-cluster_ratings_bar <- summary_stats %>%
+cluster_ratings_bar <- summary_stats %>%mutate(domain = factor(domain, levels = c(
+    "Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"
+  )))%>%
   group_by(domain) %>%
   tidyboot_mean(avg_cluster_size, nboot = 100, na.rm = TRUE) %>%
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
   geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +ylim(0,3.5)+
   labs(y = "avg cluster size - self designated") +  
   theme_few() +
   scale_fill_paletteer_d("rcartocolor::Temps") +
   theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
 
 #switches
-switch_ratings_bar <- summary_stats %>%
+switch_ratings_bar <- summary_stats %>%mutate(domain = factor(domain, levels = c(
+    "Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"
+  )))%>%
   group_by(domain) %>%
   tidyboot_mean(numb_switches, nboot = 100, na.rm = TRUE) %>%
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
   geom_col(width=0.8,position = position_dodge(width = 5)) +
   geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg number of switches - self designated") +  
+  labs(y = "avg number of switches - self designated") +  ylim(0,9)+
   theme_few() +
   scale_fill_paletteer_d("rcartocolor::Temps") +
   theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
@@ -293,9 +317,9 @@ ratings_clusters+ratings_switches
 #import model designated (domain best fit)
 #model_data <- read.csv("best_switches.csv")#for checking
 model_predicted_switches <- read.csv("best_switches.csv") %>%
-  rename(gameId = "Subject", Word = "Fluency_Item", Switch = "Switch_Value") %>%
-  select(gameId, Word, Switch, domain) %>%
-  group_by(gameId) %>%
+  rename(ratedFluencyId = "Subject", Word = "Fluency_Item", Switch = "Switch_Value") %>%
+  select(ratedFluencyId, Word, Switch, domain) %>%
+  group_by(ratedFluencyId) %>%
   mutate(
     Word1 = Word,
     Word2 = lead(Word),
@@ -303,14 +327,14 @@ model_predicted_switches <- read.csv("best_switches.csv") %>%
   ) %>%
   filter(!is.na(Word2)) %>%
   ungroup() %>% mutate(Pair=paste(Word1, Word2,sep="_"))%>%
-  select(gameId, Word1, Word2, Pair, Model_Switch, domain) %>%
+  select(ratedFluencyId, Word1, Word2, Pair, Model_Switch, domain) %>%
   left_join(ids)%>%select(-gameId)
 
 #redoing all_ratings to specify order
 all_ratings_spec <- rbind(
   animals_clean, occupations_clean, beach_clean,
   classroom_clean, excuses_clean, burning_home_clean) %>%
-  rename(Switch = timepoint, ratedFluencyId = SID) %>%
+  rename(ratedFluencyId = SID) %>%
   group_by(ratedFluencyId, domain) %>%
   arrange(ratedFluencyId, row_number()) %>%
   mutate(
@@ -349,6 +373,10 @@ kable(phi_by_domain)
 ```
 # Plots
 ```{r}
+#self vs model predicted
+
+
+#correlation
 phi_by_domain$domain <- factor(phi_by_domain$domain,
   levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")
 )
@@ -365,58 +393,4 @@ ggplot(phi_by_domain, aes(x = domain, y = phi_value, fill = domain)) +
 
 ```
 
-## RAT
-
-```{r}
-rat_raw <- read.csv("../forager_semantigories/data/semantigories_data_10_20_24/rat.csv") %>% 
-  unite("prompt", c(prompt1, prompt2, prompt3))%>%
-  group_by(gameId,prompt,correct) %>%
-  count() %>% 
-  pivot_wider(names_from = correct, values_from = n) 
-num_prompts = rat_raw %>%group_by(gameId) %>% count()
-rat = rat_raw %>% 
-  mutate(`true` = ifelse(is.na(`true`),0,1),
-         `false` = ifelse(is.na(`false`),0,1))%>%
-  ungroup() %>%
-  group_by(gameId) %>% 
-  summarise(n_correct = sum(`true`),
-            n_false = sum(`false`)) %>%
-  left_join(num_prompts) %>%
-  mutate(rat_score = n_correct/n)
-
-rat_idio<-rat %>%left_join(ids) %>% left_join(avg_idio_per_subject) %>%na.omit()
-
-rat_idio_corr<- rat_idio %>%
-  group_by(domain) %>%
-  summarise(
-    correlation = cor(mean_pair_idio, rat_score, method = "pearson"))
-
-rat_idio_corr
-```
-
-## WORKING - By word idio
-
-```{r}
-totals<- all_lexical %>%select(Subject,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
-
-# tallying total occurrences for each word
-word_counts <- all_lexical %>%
-  group_by(domain, Fluency_Item) %>%
-  tally() %>%
-  left_join(totals, by = "domain") %>%  
-  mutate(
-   prop_produced = n/total_n,  # proportion of subjects that produced each item
-   word_idio = 1 - prop_produced
-  ) %>%
-  ungroup()
-
-
-#indiv idio scores (avging pair idio per indv)
-subject_idio <- all_lexical %>%
-  select(Subject, domain, Fluency_Item) %>%
-  left_join(word_counts %>% select(domain, Fluency_Item, word_idio), 
-            by = c("domain", "Fluency_Item")) %>%
-  group_by(Subject, domain) %>%
-  summarise(mean_word_idio = mean(word_idio, na.rm = TRUE), .groups = "drop")
-```
 

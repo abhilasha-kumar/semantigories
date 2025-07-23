@@ -185,6 +185,37 @@ View(model_summaries)
 
 ```
 
+
+
+## Word Stem Analyses
+```{r}
+# First pass each processed fluency txt file to phonemes.py
+#outputs adjacent word pairs in each list, the phonemes in each word, and the number of consecutive shared phonemes in each pair
+
+# Upload data
+animals_phonemes<-read.csv("word_stems/animals_phoneme_pairs.csv") %>%mutate(domain="Animals")
+occupations_phonemes<-read.csv("word_stems/occupations_phoneme_pairs.csv")%>%mutate(domain="Occupations")
+beach_phonemes<-read.csv("word_stems/beach_phoneme_pairs.csv")%>%mutate(domain="Beach")
+classroom_phonemes<-read.csv("word_stems/classroom_phoneme_pairs.csv")%>%mutate(domain="Classroom")
+excuses_phonemes<-read.csv("word_stems/excuses_phoneme_pairs.csv")%>%mutate(domain="Excuses")
+burning_home_phonemes<-read.csv("word_stems/burning_home_phoneme_pairs.csv")%>%mutate(domain="Burning Home")
+phonemes<-rbind(animals_phonemes,occupations_phonemes,beach_phonemes,classroom_phonemes,excuses_phonemes,burning_home_phonemes)%>% rename(Subject="id")%>%filter(Word1 != Word2)
+# filter out any consecutive repeats in raw data
+
+#Table 2
+# average number of consecutive phonemes and proportion of word pairs with shared stems by domain
+phoneme_domain <- phonemes %>%
+  group_by(domain) %>%
+  summarize(
+    count_cont = sum(Shared_Cont_Phonemes > 2, na.rm = TRUE),
+    total = n(),
+    proportion_stems = count_cont / total,
+    avg_shared_length = mean(Shared_Cont_Phonemes, na.rm = TRUE),
+    sd_shared_length = sd(Shared_Cont_Phonemes, na.rm = TRUE)) %>%
+  ungroup()
+phoneme_domain 
+```
+
 ## Fluency Plot
 ```{r}
 #horizontal box plot
@@ -296,6 +327,7 @@ lowest_bic %>%
 
 
 #median delta BIC
+#BY DOMAIN
 median_delta_bic = bic %>% 
   mutate(deltaBIC  = randomBIC - optimalBIC) %>%
   group_by(cattype,domain,full_model) %>%
@@ -305,6 +337,100 @@ median_delta_bic = bic %>%
   ungroup() 
 kable(median_delta_bic)
 
+
+```
+## Consistentcy of best-fit models within individuals
+```{r}
+#median delta BIC
+#BY PARTICIPANT
+median_delta_bic_participant = bic %>% 
+  mutate(deltaBIC  = randomBIC - optimalBIC) %>%
+  group_by(Subject,cattype,domain,full_model) %>%
+  summarise(mediandeltaBIC = median(deltaBIC)) %>%
+  arrange(desc(mediandeltaBIC)) %>%
+  slice(1) %>% 
+  ungroup() 
+
+#link gameIDs
+game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% select (gameId, fluencyId) %>%unique()
+median_delta_bic_participant_id <- median_delta_bic_participant %>%
+  rename(fluencyId = Subject) %>%
+  left_join(game_ids, by = "fluencyId") %>%
+  separate(full_model, into = c("model", "switch_method"), sep = "_", remove = FALSE) %>%
+  mutate(
+    model_recoded = case_when(
+      model %in% c("static", "pstatic") ~ "static",
+      model == "dynamic" ~ "dynamic",
+      model %in% c("plocal", "pglobal", "pswitch") ~ "phonological",
+      TRUE ~ NA_character_))
+
+#write.csv(median_delta_bic_participant_id,"indv_best_models.csv")
+
+#Consistency of best-fit models within each individual
+observed <- median_delta_bic_participant_id %>%
+  group_by(gameId) %>%
+  summarise(
+    modal_model = names(which.max(table(model_recoded))),
+    prop_modal = mean(model_recoded == names(which.max(table(model_recoded))))
+  )
+observed_avg <- mean(observed$prop_modal)
+
+#compare to null distribution
+set.seed(123) 
+
+n_perm <- 1000
+null_props <- numeric(n_perm)
+
+for (i in 1:n_perm) {
+  permuted_data <- median_delta_bic_participant_id %>%
+    group_by(domain) %>%              # shuffle across subjects *within each domain*
+    mutate(model_recoded = sample(model_recoded)) %>%
+    ungroup()
+  
+  permuted_summary <- permuted_data %>%
+    group_by(gameId) %>%
+    summarise(
+      modal_model = names(which.max(table(model_recoded))),
+      prop_modal = mean(model_recoded == names(which.max(table(model_recoded))))
+    )
+  
+  null_props[i] <- mean(permuted_summary$prop_modal)
+}
+
+hist(null_props, breaks = 30, main = "Null Distribution of Consistency", xlab = "Mean Proportion Modal Model")
+abline(v = observed_avg, col = "red", lwd = 2)
+
+#permutation test
+p_val <- mean(null_props >= observed_avg)
+print(paste("Permutation p-value =", p_val))
+
+#no sig within subject consistency
+
+
+
+# different appproach - entropy
+calc_entropy <- function(x) {
+  p <- table(x) / length(x)
+  -sum(p * log2(p))}
+
+# Calculate entropy per participant
+entropy_by_participant <- median_delta_bic_participant_id %>%
+  group_by(gameId) %>%
+  summarise(
+    entropy = calc_entropy(model_recoded),
+    n_domains = n(),   
+    n_unique_models = n_distinct(model_recoded)
+  )
+
+# entropy distribution across participants
+ggplot(entropy_by_participant, aes(x = entropy)) +
+  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
+  labs(
+    title = "Distribution of Model Entropy per Participant",
+    x = "Entropy",
+    y = "Number of Participants"
+  ) +
+  theme_minimal()
 ```
 
 ## Salience Parameter (Beta) Analyses
@@ -324,7 +450,7 @@ beta_results <- beta_values  %>%
   group_by(beta) %>%                                   
   nest() %>%                                         
  mutate(
-    model = map(data, ~ lm(value ~ cattype, data = .)) 
+    model = map(data, ~ lm(value ~ domain, data = .)) 
   )
 
 #View results
@@ -333,20 +459,6 @@ beta_summaries <- beta_results %>%
   unnest(model_summary)
 View(beta_summaries)
 
-#get means to report
-domain_beta_results <- beta_values  %>%
-  group_by(beta) %>%                                   
-  nest() %>%                                         
- mutate(
-    model = map(data, ~ lm(value ~ domain, data = .)) 
-  )
-#get means to report
-#semantic
-emmeans(domain_beta_results$model[[3]],pairwise~domain)
-#phonological
-emmeans(domain_beta_results$model[[2]],pairwise~domain)
-#freq
-emmeans(domain_beta_results$model[[1]],pairwise~domain)
 
 ```
 
@@ -421,7 +533,7 @@ cluster_bar <- best_clusters %>%
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
   geom_col(width=0.8,position = position_dodge(width = 5)) +
   geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg cluster size") +  
+  labs(y = "avg cluster size - model designated") +  ylim(0,3.5)+
   theme_few() +
   scale_fill_paletteer_d("rcartocolor::Temps") +
   theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
@@ -433,7 +545,7 @@ switch_bar <- best_clusters %>%
   ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
   geom_col(width=0.8,position = position_dodge(width = 5)) +
   geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg number of switches") +  
+  labs(y = "avg number of switches - model designated") +  ylim(0,9)+
   theme_few() +
   scale_fill_paletteer_d("rcartocolor::Temps") +
   theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
@@ -552,11 +664,11 @@ plot_configs <- list(
   list(cue = "semantic", value_col = "value", y_label = "Semantic similarity", plot_title = ""),
   list(cue = "phonological", value_col = "value", y_label = "Phonological similarity", plot_title = ""),
   list(cue = "frequency", value_col = "value", y_label = "Word frequency", plot_title = "")
+  
 )
 
 
 ```
-
 ## Looking at correlation of semantics & phonology across domains
 ```{r}
 switches_recoded_corr<-switches_recoded %>% pivot_wider(names_from = cue, values_from = value)%>% select(Subject,domain, Fluency_Item,semantic, phonological) %>% na.omit() 
@@ -573,12 +685,8 @@ sem_phon_model<-lm(data = switches_recoded_corr, semantic ~ phonological*domain)
 summary(sem_phon_model)
 car::Anova(sem_phon_model)
 ```
-## Word Stem Analyses
 
-```{r}
-#bring over from cogsci
-#waiting on phonemes.py to finish
-#try to look at how many clusters w/ shared word stems there areper domain
 ```
+
 
 

@@ -62,7 +62,7 @@ stopifnot((nrow(animals_lex_results)+nrow(occupations_lex_results)+ nrow(beach_l
 #getting score percentiles for each domain
 
 #compute fluency scores per subject + domain
-fluency_scores <- all_lexical %>%
+fluency_scores <- all_lexical %>% filter(SID!="990d04f5-bf7b-41c1-a61c-737e68f1cf48")%>%
   group_by(SID, domain) %>%
   summarise(fluency_score = n(), .groups = "drop")
 
@@ -76,7 +76,7 @@ score_list <- fluency_scores %>%
     tibble(
       domain = dom,
       num_items = full_range,
-      items_percentile = round(ecdf_fun(full_range) * 100, 1))})
+      items_percentile = round(ecdf_fun(full_range) * 100, 1))}) 
 
 #export
 write.csv(score_list,"fluency_percentiles.csv")
@@ -88,7 +88,7 @@ write.csv(score_list,"fluency_percentiles.csv")
 ## Entry Counts
 ```{r}
 #tallying # of participants who produced each word
-totals<- all_lexical %>%select(SID,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n") 
+totals<- all_lexical %>%filter(SID!="990d04f5-bf7b-41c1-a61c-737e68f1cf48")%>%select(SID,domain)%>%group_by(domain)%>% distinct() %>%count(name="total_n")
 
 fluency_scores <- all_lexical %>%
   group_by(SID, domain) %>%
