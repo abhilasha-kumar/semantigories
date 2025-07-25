@@ -202,7 +202,7 @@ burning_home_phonemes<-read.csv("word_stems/burning_home_phoneme_pairs.csv")%>%m
 phonemes<-rbind(animals_phonemes,occupations_phonemes,beach_phonemes,classroom_phonemes,excuses_phonemes,burning_home_phonemes)%>% rename(Subject="id")%>%filter(Word1 != Word2)
 # filter out any consecutive repeats in raw data
 
-#Table 2
+#Table
 # average number of consecutive phonemes and proportion of word pairs with shared stems by domain
 phoneme_domain <- phonemes %>%
   group_by(domain) %>%
@@ -339,6 +339,7 @@ kable(median_delta_bic)
 
 
 ```
+
 ## Consistentcy of best-fit models within individuals
 ```{r}
 #median delta BIC
@@ -403,7 +404,6 @@ abline(v = observed_avg, col = "red", lwd = 2)
 #permutation test
 p_val <- mean(null_props >= observed_avg)
 print(paste("Permutation p-value =", p_val))
-
 #no sig within subject consistency
 
 
@@ -602,18 +602,18 @@ switches_recoded <- best_switches %>%
     TRUE ~ NA_real_
   )) %>%
   group_by(Subject, domain) %>%
-  mutate(row_id = row_number() - 1) # Adjusting row_id to start at 0 to be able to drop first item
-  
-#save wide format to use for ratings & RT analysis
-write.csv(switches_recoded,"best_switches.csv")
-  
-switches_recoded<-switches_recoded%>% left_join(items_lexical_data, by = c("Subject", "Fluency_Item", "domain", "cattype", "row_id")) %>%
+  mutate(row_id = row_number() - 1) %>% # Adjusting row_id to start at 0 to be able to drop first item
+  left_join(items_lexical_data, by = c("Subject", "Fluency_Item", "domain", "cattype", "row_id")) %>%
   rename(
     "semantic" = "Semantic_Similarity",
     "phonological" = "Phonological_Similarity",
     "frequency" = "Frequency_Value"
-  ) %>% filter(row_id!=0)%>% #dropping first word of each list
-  pivot_longer(names_to = "cue", cols = c(semantic, phonological, frequency)) %>%left_join(just_fluency)%>%
+  ) %>% filter(row_id!=0) #dropping first word of each list
+  
+#save wide format for rt analyses
+ write.csv(switches_recoded,"best_switches_by_domain.csv") 
+
+  switches_recoded<-switches_recoded %>%pivot_longer(names_to = "cue", cols = c(semantic, phonological, frequency)) %>%left_join(just_fluency)%>%
   rename("fluency_score"="N")
 
 
@@ -669,6 +669,7 @@ plot_configs <- list(
 
 
 ```
+
 ## Looking at correlation of semantics & phonology across domains
 ```{r}
 switches_recoded_corr<-switches_recoded %>% pivot_wider(names_from = cue, values_from = value)%>% select(Subject,domain, Fluency_Item,semantic, phonological) %>% na.omit() 

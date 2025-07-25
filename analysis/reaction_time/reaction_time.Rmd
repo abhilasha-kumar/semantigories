@@ -101,7 +101,7 @@ fluency_rts <- clean_fluency %>%
     domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
 
 # Load switches
-switches <- read.csv("best_switches.csv") %>%
+switches <- read.csv("../best_switches_by_domain.csv") %>%
   select(-X) %>%
   rename(entry = Fluency_Item, SID = Subject) %>%
   select(SID, entry, Switch_Value, domain,Cluster_Number) %>%
@@ -393,7 +393,6 @@ ror_per_person <- function(dat) {
 }
 
 ror_per_person_domain <- function(dat) {
-<<<<<<< HEAD:analysis/reaction_time/reaction_time.Rmd
   ids_domains <- unique(dat[, .(gameId, domain)])
   ror <- data.table()
   
@@ -401,7 +400,7 @@ ror_per_person_domain <- function(dat) {
     person <- ids_domains$gameId[i]
     dom <- ids_domains$domain[i]
     subset_data <- dat[gameId == person & domain == dom]
-=======
+
   ids_domains <- unique(dat[, .(SID, domain)])
   ror <- data.table()
   
@@ -409,18 +408,13 @@ ror_per_person_domain <- function(dat) {
     person <- ids_domains$SID[i]
     dom <- ids_domains$domain[i]
     subset_data <- dat[SID == person & domain == dom]
->>>>>>> f7cd191d83346361337c9de162d346d135319066:analysis/reaction_time.Rmd
-    
     x <- within_patch(subset_data)
     y <- optimal_ror(subset_data)[1]
     dev <- abs(x - y)
     
     ror <- rbind(ror, list(
-<<<<<<< HEAD:analysis/reaction_time/reaction_time.Rmd
       gameId = person,
-=======
       SID = person,
->>>>>>> f7cd191d83346361337c9de162d346d135319066:analysis/reaction_time.Rmd
       domain = dom,
       wip = x,
       wip_optimal = y,
@@ -428,19 +422,13 @@ ror_per_person_domain <- function(dat) {
     ))
   }
   
-  return(ror)
-}
+  return(ror)}}
 
 
 ############
-
-<<<<<<< HEAD:analysis/reaction_time/reaction_time.Rmd
 #x = ror_per_person(fluency_opt)
 #y = ror_per_person_domain(fluency_opt)
-=======
-x = ror_per_person(fluency_opt)
-y = ror_per_person_domain(fluency_opt)
->>>>>>> f7cd191d83346361337c9de162d346d135319066:analysis/reaction_time.Rmd
+
 ```
 
 # RESULTS
@@ -480,22 +468,8 @@ summary(optimal_lm)
 #Burning Home, Excuses, and Beach all sig diff from Animals, Classroom marginal
 ```
 
-## Working
+## Consistency Analysis
 ```{r}
-# Case Study - looking at fluency for highly optimal vs sub optimal performance
-# Optimal - Excuses - 000782b1-0e55-4f53-a7d1-a70008367194
-# Sub Optimal - Excuses - e1d6999d-2f34-4789-8d38-45cb6c471761
-
-# Optimal - Animals - 0a4c5409-363a-4b57-9b32-6023d72b51a3
-# Sub Optimal - Animals - 73f53e00-c38a-42b1-84ed-780fd807971b
-
-# Optimal - Classroom - 	024d9c3e-c178-4c20-ac26-eb0735110823
-# Sub Optimal - Classroom - 	5c587196-e35d-4643-bf7a-99db8b26ba00
-clean_fluency_case<-clean_fluency %>%filter(SID %in% c("024d9c3e-c178-4c20-ac26-eb0735110823" ,"5c587196-e35d-4643-bf7a-99db8b26ba00"))
-
-
-
-
 # How consistent are individuals across domains?
 # put in wide format first
 wide_deviance <- fluency_deviance %>%
@@ -512,42 +486,25 @@ icc_result <- icc(
 )
 print(icc_result)
 #ns, individuals are not more consistent than chance
+```
 
-
-
-
-
-#Comparing to best-fit models at the individual level - is there any connection between certain models and more optimal rts
-indv_best_models<-read.csv("../indv_best_models.csv") %>%select(fluencyId,gameId,domain,model,switch_method) %>%rename(SID = "fluencyId")
-deviance_models<-fluency_deviance %>%left_join(indv_best_models)
-
-#Look at distribution of best-fit model types AND relationship to deviance
-deviance_models %>%  filter(!is.na(deviance))%>%
-  group_by(domain, model) %>%
-  tidyboot_mean(deviance, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = model, y = empirical_stat, fill = model, group = model)) + facet_wrap(~domain)+
-  geom_col(width = 0.8, position = position_dodge(width = 0.8)) +       
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1,    
-                position = position_dodge(width = 0.8)) +
-  theme_few() + labs(y="deviance")+
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))
-
+## Lexical Metrics x RT
+```{r}
 
 # Looking at relationship between deviance and lexical metrics
-#import metrics for indv best fit models
+#import & organize metrics
 fluency_deviance_lexical<-fluency_deviance%>%left_join(ids)%>%rename(fluencyId=SID)
-fluency_score_df <- read.csv("../best_switches_by_indv.csv") %>%
+fluency_score_df <- read.csv("../best_switches_by_domain.csv") %>%rename(fluencyId=Subject)%>%
   select(-X) %>%
   group_by(fluencyId, domain) %>%
   summarise(fluency_score = n(), .groups = "drop")
-indv_lexical <- read.csv("../best_switches_by_indv.csv") %>%
+indv_lexical <- read.csv("../best_switches_by_domain.csv")%>%rename(fluencyId=Subject)%>%
   select(-X) %>%
   group_by(fluencyId, domain, Switch) %>%
   summarise(
-    avg_semantic = mean(Semantic_Similarity, na.rm = TRUE),
-    avg_phonological = mean(Phonological_Similarity, na.rm = TRUE),
-    avg_frequency = mean(Frequency_Value, na.rm = TRUE),
+    avg_semantic = mean(semantic, na.rm = TRUE),
+    avg_phonological = mean(phonological, na.rm = TRUE),
+    avg_frequency = mean(frequency, na.rm = TRUE),
     .groups = "drop"
   ) %>%
   left_join(fluency_score_df, by = c("fluencyId", "domain")) %>%
@@ -574,7 +531,9 @@ emmip(
 #In Excuses, those with higher fluency scores are actually less optimal
 #OFT assumes that exploiting “clusters” is what is optimal, Excuses may be comprised of very few or irregular clusters, divergent/creative responses more productive 
 
-# Looking at phon sim 
+
+
+# Looking at phon sim x deviance
 indv_lexical %>% group_by(domain,Switch)%>%
   mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))) %>%
   ggplot(aes(x = deviance, y = avg_phonological, group = domain, color = domain)) + facet_wrap(~Switch)+
@@ -594,14 +553,14 @@ summary(optimal_lexical_lm)
 
 
 #looking at phon sim and raw RTs (not deviance)
-#raw rt df
-lexical_df <- read.csv("../best_switches_by_indv.csv") %>% select(-X) %>%select(fluencyId,domain,Fluency_Item,row_id,Semantic_Similarity,Phonological_Similarity,Frequency_Value,Switch) %>%mutate(row_id=row_id+1)
+#set up df
+lexical_df <- read.csv("../best_switches_by_domain.csv") %>%rename(fluencyId=Subject)%>% select(-X) %>%select(fluencyId,domain,Fluency_Item,row_id,semantic,phonological,frequency,Switch) %>%mutate(row_id=row_id+1)
 lexical_rts<-fluency_rts_switch %>%rename(fluencyId=SID,Fluency_Item=entry,row_id=entry_number) %>%select(fluencyId,domain,Fluency_Item,row_id,ms_elapsed) %>%left_join(lexical_df)
 
-#plot
+#plot phon sim x raw rt
 lexical_rts %>% group_by(domain)%>% na.omit()%>%
   mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))) %>%
-  ggplot(aes(y = Phonological_Similarity, x = ms_elapsed, group = domain, color = domain)) +
+  ggplot(aes(y = phonological, x = ms_elapsed, group = domain, color = domain)) +
   geom_smooth(method = "lm", se = TRUE, size = 1) + 
   scale_colour_paletteer_d("rcartocolor::Temps") +
   theme_few() +
@@ -611,7 +570,10 @@ lexical_rts %>% group_by(domain)%>% na.omit()%>%
   ) +
   labs(x = "RT", y = "Phonological Similarity")
 
-
+#does phon sim predict RTs
+rt_lexical_lm<-lm(data=lexical_rts,ms_elapsed~domain*phonological)
+summary(rt_lexical_lm)
+#sig negative relationship for burning home, sig positive for classroom and excuses, marginal for occupations
 ```
 
 
