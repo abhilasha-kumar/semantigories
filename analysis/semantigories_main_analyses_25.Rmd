@@ -152,7 +152,7 @@ stopifnot(lexical_subjects_per_domain == switches_subjects_per_domain)
 
 ```{r}
 #setting up the df
-rt_data<-read.csv("rts.csv")%>%select(-X)%>%rename(row_id=entry_number,Fluency_Item=entry,Subject=SID)%>%filter(ms_elapsed>0) #filtering out entries entered in one line since no valid RTs
+rt_data<-read.csv("reaction_time/rts.csv")%>%select(-X)%>%rename(row_id=entry_number,Fluency_Item=entry,Subject=SID)%>%filter(ms_elapsed>0) #filtering out entries entered in one line since no valid RTs
 
 lexical_analysis_data <- all_lexical %>% 
   select(Subject, Fluency_Item,Semantic_Similarity, Phonological_Similarity, Frequency_Value, 
