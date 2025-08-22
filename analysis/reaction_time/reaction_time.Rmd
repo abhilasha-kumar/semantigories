@@ -49,16 +49,31 @@ library(gtsummary)
 
 ## Import cleaned fluency
 ```{r}
-# NOTE - SID = list id,  gameId = Subject id - change
+# NOTE - SID = list id,  gameId = Subject 
 
-# note this is the processed data from participants w/ sufficient number of entries
-clean_fluency <- read.csv("clean_full_fluency.csv", stringsAsFactors = FALSE) %>%rename(firstKeystroke="timepoint") %>%  mutate(domain = case_when(
+parse_iso_any <- function(x) {
+  x <- str_trim(x)
+  x <- na_if(x, "")                         
+  x <- str_replace(x, "Z$", "+00:00")       # handling some timing formatting
+  out <- ymd_hms(x, tz = "UTC", quiet = TRUE)
+  needs_plain <- is.na(out) & !is.na(x)
+  if (any(needs_plain)) {
+    out[needs_plain] <- ymd_hms(x[needs_plain], tz = "UTC", quiet = TRUE, truncated = 3)
+  }
+  out
+}
+
+clean_fluency <- read.csv("clean_full_fluency.csv", stringsAsFactors = FALSE) %>%
+  mutate(domain = case_when(
     domain == "Burning_Home" ~ "Burning Home",
     TRUE ~ domain  
   ))
 
-#upload gameIds
-ids<-read_csv("../../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv")%>%select(gameId,domain,fluencyId)%>%unique() %>% rename(SID = "fluencyId")%>%
+# upload gameIds
+ids <- read_csv("../../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>%
+  select(gameId, domain, fluencyId) %>%
+  distinct() %>%
+  rename(SID = fluencyId) %>%
   mutate(domain = case_when(
     domain == "animals" ~ "Animals",
     domain == "occupations" ~ "Occupations",
@@ -66,18 +81,18 @@ ids<-read_csv("../../forager_semantigories/data/semantigories_data_6_13_25/fluen
     domain == "Things in a classroom" ~ "Classroom",
     domain == "Excuses for being late" ~ "Excuses",
     domain == "Things you rescue from a burning house" ~ "Burning Home",
-    TRUE ~ domain  
+    TRUE ~ domain
   ))
 
-
-# getting time stamps into the right format
+# final cleaned version (no duplicates)
 clean_fluency <- clean_fluency %>%
   mutate(
-    firstKeystroke_sec = str_extract(firstKeystroke, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"),
-    ms_str = str_extract(firstKeystroke, "(?<=\\.)\\d{1,3}$"),
-    ms_num = as.numeric(ms_str) / 1000,
-    firstKeystroke_parsed = as.POSIXct(firstKeystroke_sec, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"),
-    firstKeystroke_final = firstKeystroke_parsed + ms_num) %>%  select(-firstKeystroke,-firstKeystroke_sec, -firstKeystroke_parsed,-ms_str, -ms_num) %>%rename("keystroke"="firstKeystroke_final") %>% left_join(ids)
+    keystroke = parse_iso_any(firstKeystroke),
+    starttime = parse_iso_any(startTime),
+    endtime   = parse_iso_any(endTime)
+  ) %>%
+  select(-firstKeystroke, -startTime, -endTime) %>%
+  left_join(ids)
 
 options(digits.secs = 3)
 head(clean_fluency)
@@ -86,495 +101,22 @@ head(clean_fluency)
 
 ## Getting reaction times
 ```{r}
-# Get fluency_rts and add entry_number
 fluency_rts <- clean_fluency %>%
-  arrange(domain, keystroke) %>%  
-  group_by(SID, domain) %>%                  
+  arrange(SID, domain, keystroke) %>%            # ensure proper order
+  group_by(SID, domain) %>%
   mutate(
-    ms_elapsed = as.numeric(difftime(keystroke, lag(keystroke), units = "secs")) * 1000,
+    prev_end = lag(endtime),
+    ref_time = if_else(row_number() == 1, starttime, prev_end),   # use starttime for first, otherwise lag(endtime)
+    ms_elapsed = as.numeric(difftime(keystroke, ref_time, units = "secs")) * 1000,
     entry_number = row_number()
   ) %>%
   ungroup() %>%
-  filter(SID != "990d04f5-bf7b-41c1-a61c-737e68f1cf48") %>% #exclude weird participant
+  filter(SID != "990d04f5-bf7b-41c1-a61c-737e68f1cf48") %>%
   mutate(
     domain = recode(domain, "Burning_Home" = "Burning Home"),
-    domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
-
-# Load switches
-switches <- read.csv("../best_switches_by_domain.csv") %>%
-  select(-X) %>%
-  rename(entry = Fluency_Item, SID = Subject) %>%
-  select(SID, entry, Switch_Value, domain,Cluster_Number) %>%
-  mutate(domain = recode(domain, "Burning_Home" = "Burning Home")) %>%
-  group_by(SID, domain) %>%
-  mutate(entry_number = row_number()) %>%  
-  ungroup()
-
-# Join switch designations & RTs
-fluency_rts_switch <- fluency_rts %>%
-  left_join(switches, by = c("SID", "domain", "entry","entry_number"))%>% mutate(
-    domain = recode(domain, "Burning_Home" = "Burning Home"),
-    domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")))
-```
-
-## Initial Plots
-```{r}
-# eyeballing avg rts across domains
-fluency_rts_switch %>% filter(ms_elapsed!=0)%>% #not incl first items of items entered in one line
-  ggplot(aes(x = domain, y = ms_elapsed, fill = domain)) +
-  geom_boxplot(color = "black") +
-  labs(y = '', x = "", title = "") +
-  theme_few() + ylim(0,50000)+
-  scale_fill_paletteer_d("rcartocolor::Temps") 
-
-# eyeballing if rt changes across entry #s
-ggplot(fluency_rts_switch %>%  filter(ms_elapsed!=0)%>%filter(entry_number > 1), 
-       aes(x = entry_number, y = ms_elapsed, color = domain)) +
-  geom_smooth(method = "lm", se = TRUE) +
-  theme_few()
-
-# cluster vs switch rts
-fluency_rts_switch %>% filter(ms_elapsed!=0)%>%
-  mutate(Switch_Value = recode(as.character(Switch_Value), "0" = "Cluster", "1" = "Switch")) %>%
-  group_by(domain, Switch_Value) %>%
-  tidyboot_mean(ms_elapsed, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = domain, y = empirical_stat, fill = Switch_Value, group = Switch_Value)) +
-  geom_col(width = 0.8, position = position_dodge(width = 0.8)) +       
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1,    
-                position = position_dodge(width = 0.8)) +
-  theme_few() + labs(y="RT")+
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))
-```
-## Reformatting Data for Optimal Calculations
-```{r}
-# Reformatting
-# In Zemla's scheme, switches are zeros and increment w/i cluster
-# Start at cluster number 0 - note these are eventually dropped (only clusters with initial switches counted)
-fluency_rts_switch_opt <- fluency_rts_switch %>%
-  group_by(SID, domain) %>%
-  arrange(entry_number, .by_group = TRUE) %>%
-  mutate(
-    row_idx = row_number(),
-    Cluster_Number = case_when(
-      row_idx == 1 ~ 0L,  # entry_number == 1 is always cluster 0
-      row_idx == 2 & Switch_Value == 0 ~ 0L,  # same cluster as entry 1
-      row_idx == 2 & Switch_Value == 1 ~ 1L,  # switch from entry 1
-      TRUE ~ NA_integer_
-    ),
-    Cluster_Number = if_else(
-      row_idx >= 3,
-      max(Cluster_Number[1:2], na.rm = TRUE) + 
-        cumsum(if_else(row_idx >= 3 & Switch_Value == 1, 1L, 0L)),
-      Cluster_Number
-    )
+    domain = factor(domain, levels = c("Animals","Occupations","Beach","Classroom","Excuses","Burning Home"))
   ) %>%
-  ungroup() %>%
-  group_by(SID, domain, Cluster_Number) %>%
-  arrange(entry_number, .by_group = TRUE) %>%
-  mutate(
-    switch_recoded = row_number() - 1L
-  ) %>%
-  ungroup() %>%
-  filter(entry_number != 1) %>% #dropping first entry
-  select(-row_idx) %>%
-  rename(rt = ms_elapsed) %>%filter(rt!=0) #dropping cases where rt=0 - for lists entered on one line
+  select(SID, domain, entry, entry_number, keystroke, starttime, endtime, ms_elapsed)
+#write.csv(fluency_rts,"rts.csv")
 
 ```
-
-## Functions -- Calculating Optimal RT Metrics
-```{r}
-
-#following code adapted from Zemla et al. (2023)
-
-# add "switch cost" for each cluster (time to enter present patch, i.e., rt for 0th item in cluster)
-# there will be some NAs
-set_timing <- function(dat) {
-  # Set up
-  setDT(dat)
-  dat[, SID := as.character(SID)]
-  dat[, Cluster_Number := as.integer(Cluster_Number)]
-  # if these cols exist, delete them
-  if ("cumrt" %in% names(dat)) dat[, cumrt := NULL]
-  if ("switchcost" %in% names(dat)) dat[, switchcost := NULL]
-
-  # Ensure correct switch cost: first item in each cluster
-  tmp <- dat[switch_recoded == 0] %>%
-  group_by(SID, Cluster_Number) %>%
-  slice_min(entry_number, with_ties = FALSE) %>%
-  ungroup() %>%
-  select(SID, Cluster_Number, switchcost = rt) %>%
-  as.data.table()
-
-  # Join switch cost w/ full data
-  setkey(tmp, SID, Cluster_Number)
-  setkey(dat, SID, Cluster_Number)
-  dat <- merge(dat, tmp, all.x = TRUE)
-
-  # Sort within clusters by entry_number
-  dat <- dat[order(SID, Cluster_Number, entry_number)]
-
-  # Compute cumulative RT after entering cluster
-  dat[, cumrt := cumsum(rt) - switchcost, by = .(SID, Cluster_Number)]
-
-  # Patch length
-  dat[, maxswitch := max(switch_recoded, na.rm = TRUE), by = .(SID, Cluster_Number)] #
-
-  return(dat)}
-
-fluency_opt<-set_timing(fluency_rts_switch_opt)
-
-
-# total number of clusters, including clusters with only 1 item (left with no additional gain after switch)
-# calculate foraging curve (cumulative items retrieved over time, excluding switches)
-oft_curve <- function(dat, cutoff = 60000) {
-  dat[, switch_recoded := as.integer(switch_recoded)]
-  dat[, Cluster_Number := as.integer(Cluster_Number)]
-
-  total_num_clusters <- uniqueN(dat[, .(SID, Cluster_Number)])  # includes 0s
-
-  rt_list <- sort(unique(dat[cumrt <= cutoff, cumrt]))
-  gains <- vector("numeric", length(rt_list))
-
-  for (i in seq_along(rt_list)) {
-    rt_threshold <- rt_list[i]
-    valid_data <- dat[switch_recoded != 0 & cumrt <= rt_threshold]
-
-    if (nrow(valid_data) > 0) {
-      max_by_cluster <- valid_data[
-        , .(max_sr = max(switch_recoded, na.rm = TRUE)), 
-        by = .(SID, Cluster_Number)
-      ]
-      gain <- 1 + sum(max_by_cluster$max_sr) / total_num_clusters
-    } else {
-      gain <- 1  # baseline: no gain beyond the initial switch
-    }
-
-    gains[i] <- gain
-  }
-
-  return(data.table(rt = rt_list, gain = gains))
-}
-
-#testing
-#oft_curve(fluency_opt)
-
-#average switch rts
-switch_cost <- function(dat) {
-    return(mean(dat[switch_recoded==0,rt]))
-}
-
-#mean cumRT within patch
-within_patch <- function(dat) {
-    return(mean(dat[(switch_recoded!=0) & (switch_recoded==maxswitch),cumrt], na.rm=T))     # na.rm=T drops clusternum==0 from calculation
-}
-
-#find optimal rate of return
-#note - original code w/ zemla data threw some silenced warnings, adding some handling of edgecases here
-optimal_ror <- function(dat, curve = NULL) {
-  sc <- switch_cost(dat)
-  wip <- within_patch(dat)
-
-  if (is.null(curve)) {
-    curve <- oft_curve(dat)
-  }
-
-  x1 <- -sc
-  y1 <- 1
-
-  slope_optimal <- NA_real_
-  wip_optimal <- NA_real_
-
-  for (i in seq_len(nrow(curve))) {
-    x2 <- curve[i, rt]
-    y2 <- curve[i, gain]
-    denom <- x2 - x1
-
-    if (!is.na(x2) && !is.na(y2) && denom != 0) {
-      slope <- (y2 - y1) / denom
-
-      if (!is.na(slope) && (is.na(slope_optimal) || slope > slope_optimal)) {
-        slope_optimal <- slope
-        wip_optimal <- x2
-      }
-    }
-  }
-
-  return(c(wip_optimal, slope_optimal))
-}
-
-# Find actual rate of return
-find_slope <- function(dat, return_all_params=FALSE) {
-    sc <- switch_cost(dat)
-    wip <- within_patch(dat)
-    curve <- oft_curve(dat)
-
-    x1 <- -sc
-    y1 <- 1
-    x2_actual <- wip # when participant actually left patch, may not actually match a value on the curve
-    
-    # find two closest time points on curve
-    a <- which(curve[,rt]<wip)
-    b <- which(curve[,rt]>=wip)
-    x2a <- curve[a[length(a)],rt]
-    y2a <- curve[a[length(a)],gain]
-    x2b <- curve[b[1],rt]
-    y2b <- curve[b[1],gain]
-    m <- (y2b-y2a)/(x2b-x2a) # slope between two closest points
-    b <- y2a - m*x2a  # intercept
-    y2_actual <- m*wip + b # estimated gain when leaving patch
-
-    slope_actual <- (y2_actual-y1)/(x2_actual-x1)    # actual rate of return
-    if (return_all_params) {
-        c(sc, wip, slope_actual)
-    } else {
-        slope_actual
-    }}
-
-# generate plot
-plot_oft <- function(dat) {
-    sc <- switch_cost(dat)
-    wip <- within_patch(dat)
-    curve <- oft_curve(dat)
-    total_num_clusters <- nrow(dat[,.N,keyby=.(SID, Cluster_Number)])   # includes 0s
-
-    # rate of return
-    x1 <- -sc
-    y1 <- 1
-    x2_actual <- wip
-
-    # interpolate to find y2
-    a <- which(curve[,rt]<wip)
-    b <- which(curve[,rt]>=wip)
-    x2a <- curve[a[length(a)],rt]
-    y2a <- curve[a[length(a)],gain]
-    x2b <- curve[b[1],rt]
-    y2b <- curve[b[1],gain]
-    m <- (y2b-y2a)/(x2b-x2a)
-    b <- y2a - m*x2a
-    y2_actual <- m*wip + b
-
-    y2_actual <- 1 + sum(dat[(switch_recoded != 0) & (cumrt<=wip),max(switch_recoded),keyby=.(SID,Cluster_Number)][,V1])/total_num_clusters
-    slope_actual <- (y2_actual-y1)/(x2_actual-x1)    # rate of return
-    intercept_actual <- 1-slope_actual*-sc
-
-    vals <- optimal_ror(dat, curve=curve)
-    wip_optimal <- vals[1]
-    slope_optimal <- vals[2]
-    intercept_optimal <- 1-slope_optimal*-sc
-
-
-    oft_plot<-ggplot(curve,aes(x=rt,y=gain)) + geom_line() + geom_point(aes(x=-sc,y=1)) + geom_vline(xintercept=wip,linetype="dotted",color="red") + geom_abline(intercept=intercept_actual,slope=slope_actual,linetype="dashed") + geom_vline(xintercept=wip_optimal,linetype="dotted",color="green") + geom_abline(intercept=intercept_optimal,slope=slope_optimal,linetype="dotted") + theme_classic()
-    oft_plot
-}
-
-#Getting deviance from optimal for each list
-ror_per_person <- function(dat) {
-  ids <- unique(dat[, SID])
-  ror <- data.table()
-
-  for (i in ids) {
-    person_data <- dat[SID == i]
-    x <- within_patch(person_data)
-    y <- optimal_ror(person_data)[1]
-    dom <- unique(person_data$domain)
-    dev <- abs(x - y)
-
-    ror <- rbind(ror, list(
-      SID = i,
-      domain = dom,
-      wip = x,
-      wip_optimal = y,
-      deviance = dev
-    ))
-  }
-
-  return(ror)
-}
-
-ror_per_person_domain <- function(dat) {
-  ids_domains <- unique(dat[, .(gameId, domain)])
-  ror <- data.table()
-  
-  for (i in seq_len(nrow(ids_domains))) {
-    person <- ids_domains$gameId[i]
-    dom <- ids_domains$domain[i]
-    subset_data <- dat[gameId == person & domain == dom]
-
-  ids_domains <- unique(dat[, .(SID, domain)])
-  ror <- data.table()
-  
-  for (i in seq_len(nrow(ids_domains))) {
-    person <- ids_domains$SID[i]
-    dom <- ids_domains$domain[i]
-    subset_data <- dat[SID == person & domain == dom]
-    x <- within_patch(subset_data)
-    y <- optimal_ror(subset_data)[1]
-    dev <- abs(x - y)
-    
-    ror <- rbind(ror, list(
-      gameId = person,
-      SID = person,
-      domain = dom,
-      wip = x,
-      wip_optimal = y,
-      deviance = dev
-    ))
-  }
-  
-  return(ror)}}
-
-
-############
-#x = ror_per_person(fluency_opt)
-#y = ror_per_person_domain(fluency_opt)
-
-```
-
-# RESULTS
-## Getting optimal plots & deviances
-```{r}
-# Plot all domains
-domains <- unique(fluency_opt$domain)
-
-plots <- map(domains, function(d) {
-  dat <- fluency_opt %>% filter(domain == d)
-  p <- plot_oft(dat) +
-    ggtitle(paste("OFT Curve for", d))+annotate("text", x = 0, y = 1.6, label = "Rate of Return", hjust = 0, angle = 50, size = 3)+ annotate("text", x = 0, y = 2.10, label = "Observed", hjust = 0, angle = 0, size = 3,color="red") +annotate("text", x = 0, y = 2, label = "Optimal", hjust = 0, angle = 0, size = 3,color="green")
-  print(p)  
-  p})
-
-#will throw some ggplot2 warnings
-
-
-# calculate deviance from optimal for each domain for each participant
-# Some NAs result from participants who only had one switch trial @ end of list, only switch trials, etc
-fluency_deviance<-ror_per_person_domain(fluency_opt)
-
-#Distribution of deviance across participants
-# Remove rows with any NA values
-fluency_deviance_clean <- fluency_deviance[complete.cases(fluency_deviance)]
-ggplot(fluency_deviance_clean, aes(x = deviance, fill = domain)) +
-  geom_density(alpha = 0.5) +
-  labs(title = "Distribution of Deviance from Optimal by Domain",
-       x = "Deviance (|WIP - Optimal|)",
-       y = "Density") + facet_wrap(~domain)+
-  theme_few()+xlim(0,16000)
-
-
-#does deviance from optimal significantly vary by domain
-optimal_lm<-lm(data=fluency_deviance,deviance~domain)
-summary(optimal_lm)
-#Burning Home, Excuses, and Beach all sig diff from Animals, Classroom marginal
-```
-
-## Consistency Analysis
-```{r}
-# How consistent are individuals across domains?
-# put in wide format first
-wide_deviance <- fluency_deviance %>%
-  select(gameId, domain, deviance) %>%
-  pivot_wider(names_from = domain, values_from = deviance)
-
-# intraclass correlation - how strongly values within the same id resemble each other
-library(irr) 
-icc_result <- icc(
-  wide_deviance %>% select(-gameId),  
-  model = "twoway",
-  type = "consistency",
-  unit = "average"
-)
-print(icc_result)
-#ns, individuals are not more consistent than chance
-```
-
-## Lexical Metrics x RT
-```{r}
-
-# Looking at relationship between deviance and lexical metrics
-#import & organize metrics
-fluency_deviance_lexical<-fluency_deviance%>%left_join(ids)%>%rename(fluencyId=SID)
-fluency_score_df <- read.csv("../best_switches_by_domain.csv") %>%rename(fluencyId=Subject)%>%
-  select(-X) %>%
-  group_by(fluencyId, domain) %>%
-  summarise(fluency_score = n(), .groups = "drop")
-indv_lexical <- read.csv("../best_switches_by_domain.csv")%>%rename(fluencyId=Subject)%>%
-  select(-X) %>%
-  group_by(fluencyId, domain, Switch) %>%
-  summarise(
-    avg_semantic = mean(semantic, na.rm = TRUE),
-    avg_phonological = mean(phonological, na.rm = TRUE),
-    avg_frequency = mean(frequency, na.rm = TRUE),
-    .groups = "drop"
-  ) %>%
-  left_join(fluency_score_df, by = c("fluencyId", "domain")) %>%
-  left_join(fluency_deviance_lexical, by = c("fluencyId", "domain"))
-
-#Looking at relationship between deviance and fluency score
-optimal_fluency_lm<-lm(data=indv_lexical,deviance~domain*fluency_score)
-summary(optimal_fluency_lm)
-
-#plot
-emmip(
-  optimal_fluency_lm,
-  ~ fluency_score | domain,  # fluency_score on x-axis, one line per domain (faceted)
-  cov.reduce = range,        
-  CIs = TRUE
-) +
-  labs(
-    x = "Fluency Score",
-    y = "Estimated Deviance",
-    title = "Interaction of Domain and Fluency Score on Deviance"
-  ) +
-  theme_few()
-
-#In Excuses, those with higher fluency scores are actually less optimal
-#OFT assumes that exploiting “clusters” is what is optimal, Excuses may be comprised of very few or irregular clusters, divergent/creative responses more productive 
-
-
-
-# Looking at phon sim x deviance
-indv_lexical %>% group_by(domain,Switch)%>%
-  mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))) %>%
-  ggplot(aes(x = deviance, y = avg_phonological, group = domain, color = domain)) + facet_wrap(~Switch)+
-  geom_smooth(method = "lm", se = TRUE, size = 1) + xlim(0, 50000) +
-  scale_colour_paletteer_d("rcartocolor::Temps") +
-  theme_few() +
-  theme(
-    aspect.ratio = 1,  
-    axis.text.x = element_text(hjust = 1, face = "bold")
-  ) +
-  labs(y = "Avg Phonological Similarity", x = "Deviance")
-
-optimal_lexical_lm<-lm(data=indv_lexical,deviance~domain*fluency_score*avg_phonological*Switch)
-summary(optimal_lexical_lm)
-# those with low fluency in burning home who had high phon sim within clusters had a higher deviance
-
-
-
-#looking at phon sim and raw RTs (not deviance)
-#set up df
-lexical_df <- read.csv("../best_switches_by_domain.csv") %>%rename(fluencyId=Subject)%>% select(-X) %>%select(fluencyId,domain,Fluency_Item,row_id,semantic,phonological,frequency,Switch) %>%mutate(row_id=row_id+1)
-lexical_rts<-fluency_rts_switch %>%rename(fluencyId=SID,Fluency_Item=entry,row_id=entry_number) %>%select(fluencyId,domain,Fluency_Item,row_id,ms_elapsed) %>%left_join(lexical_df)
-
-#plot phon sim x raw rt
-lexical_rts %>% group_by(domain)%>% na.omit()%>%
-  mutate(domain = factor(domain, levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home"))) %>%
-  ggplot(aes(y = phonological, x = ms_elapsed, group = domain, color = domain)) +
-  geom_smooth(method = "lm", se = TRUE, size = 1) + 
-  scale_colour_paletteer_d("rcartocolor::Temps") +
-  theme_few() +
-  theme(
-    aspect.ratio = 1,  
-    axis.text.x = element_text(hjust = 1, face = "bold")
-  ) +
-  labs(x = "RT", y = "Phonological Similarity")
-
-#does phon sim predict RTs
-rt_lexical_lm<-lm(data=lexical_rts,ms_elapsed~domain*phonological)
-summary(rt_lexical_lm)
-#sig negative relationship for burning home, sig positive for classroom and excuses, marginal for occupations
-```
-
-
-

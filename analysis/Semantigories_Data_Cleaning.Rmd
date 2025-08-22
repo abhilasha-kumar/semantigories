@@ -146,8 +146,9 @@ fluency$domain <- as.factor(fluency$domain)
 dir.create("../forager_semantigories/data/fluency_lists/", recursive = TRUE, showWarnings = FALSE)
 
 for (level in levels(fluency$domain)) {
-  # Include firstKeystroke column here
-  subset_data <- fluency[fluency$domain == level, c("fluencyId", "input", "firstKeystroke")]
+  # Include firstKeystroke and endTime
+  subset_data <- fluency[fluency$domain == level, 
+                         c("fluencyId", "input", "firstKeystroke","startTime" ,"endTime")]
   
   print(paste("Processing level:", level))
   print(head(subset_data))  # Check data
@@ -168,12 +169,20 @@ for (level in levels(fluency$domain)) {
     next
   }
 
-  file_name <- paste0("../forager_semantigories/data/fluency_lists/check_fluency_", level, ".txt")
+  # Concatenate firstKeystroke and endTime into one variable
+  subset_data$time_concat <- paste(subset_data$firstKeystroke, subset_data$startTime,
+                                   subset_data$endTime, sep = "_")
+  
+  # Keep only desired columns
+  subset_data <- subset_data[, c("fluencyId", "input", "time_concat")]
+
+  file_name <- paste0("../forager_semantigories/data/fluency_lists/check_fluency_", 
+                      level, ".txt")
   print(paste("Writing to:", file_name))
 
   write.table(subset_data, file = file_name, 
-              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)}
-
+              row.names = FALSE, col.names = TRUE, sep = "\t", quote = FALSE)
+}
 
 ```
 
@@ -197,9 +206,20 @@ too_few_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classro
   ungroup() %>%filter(num_items<5)
 
 # save processed data with sufficient entries for RT analyses
-processed_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
-  ungroup() %>%filter(num_items>4)%>%
-  mutate(timepoint = format(timepoint, "%Y-%m-%dT%H:%M:%OS3"))
+processed_fluency <- rbind(
+    animals_fluency,
+    occupations_fluency,
+    beach_fluency,
+    classroom_fluency,
+    excuses_fluency,
+    burning_home_fluency
+  ) %>%
+  # Separate time_concat back into three columns
+  separate(timepoint, into = c("firstKeystroke", "startTime","endTime"), sep = "_", convert = TRUE) %>%
+  group_by(SID, domain) %>%
+  mutate(num_items = n()) %>%
+  ungroup() %>%
+  filter(num_items > 4)
 
 write.csv(processed_fluency, "clean_full_fluency.csv", row.names = FALSE)
 
