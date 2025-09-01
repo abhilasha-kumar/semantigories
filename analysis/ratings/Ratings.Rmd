@@ -314,21 +314,31 @@ ratings_clusters+ratings_switches
 ## COMPARING TO MODEL DERIVED DESIGNATIONS
 ```{r}
 
-#import model designated (domain best fit)
-#model_data <- read.csv("best_switches.csv")#for checking
-model_predicted_switches <- read.csv("best_switches.csv") %>%
-  rename(ratedFluencyId = "Subject", Word = "Fluency_Item", Switch = "Switch_Value") %>%
-  select(ratedFluencyId, Word, Switch, domain) %>%
+#import model designated (indv best fit)
+model_predicted_switches <- read.csv("best_switches_by_indv.csv") %>%
+  select(-Switch) %>%
+  rename(
+    ratedFluencyId = fluencyId,
+    Word           = Fluency_Item,
+    Switch         = Switch_Value
+  ) %>%
+  select(ratedFluencyId, Word, Switch, domain, Semantic_Similarity,
+         Phonological_Similarity, Frequency_Value) %>%
   group_by(ratedFluencyId) %>%
   mutate(
-    Word1 = Word,
-    Word2 = lead(Word),
-    Model_Switch = lead(Switch)  
+    Word1         = Word,
+    Word2         = lead(Word),
+    Model_Switch  = lead(Switch),
+    fluency_score = n()
   ) %>%
   filter(!is.na(Word2)) %>%
-  ungroup() %>% mutate(Pair=paste(Word1, Word2,sep="_"))%>%
-  select(ratedFluencyId, Word1, Word2, Pair, Model_Switch, domain) %>%
-  left_join(ids)%>%select(-gameId)
+  ungroup() %>%
+  mutate(Pair = paste(Word1, Word2, sep = "_")) %>%
+  select(ratedFluencyId, Word1, Word2, Pair, Model_Switch, fluency_score,
+         domain, Semantic_Similarity, Phonological_Similarity, Frequency_Value) %>%
+  left_join(ids) %>%
+  select(-gameId)
+
 
 #redoing all_ratings to specify order
 all_ratings_spec <- rbind(
@@ -351,10 +361,19 @@ all_ratings_spec <- rbind(
 #combine
 both_switches<-all_ratings_spec %>% left_join(model_predicted_switches, by=c("ratedFluencyId","domain","Word1","Word2","Pair"),relationship = "many-to-many")
 
-# % of missing model predicted data due replacements
+# % of missing data due to replacements throwing off transitions
 both_switches %>%
   group_by(domain) %>%
   summarise(percent_na = mean(is.na(Model_Switch)) * 100)
+
+
+#Counts of within cluster vs switch trials across methods
+model_count<-both_switches %>%
+  count(Model_Switch, name = "n_Model") 
+rating_count<-both_switches %>%
+  count(Rating_Switch, name = "n_SelfRating") 
+model_count
+rating_count
 
 #remove missing values
 both_switches_clean<-both_switches %>%na.omit()
@@ -391,6 +410,62 @@ ggplot(phi_by_domain, aes(x = domain, y = phi_value, fill = domain)) +
   theme_few(base_size = 14) +
   theme(legend.position = "none")+ylim(0,.4)
 
+```
+
+# Lexical Analyses for Self Ratings
+```{r}
+both_switches_lexical <- both_switches_clean %>%
+  group_by(ratedFluencyId, domain, Rating_Switch, fluency_score) %>%
+  summarise(
+    mean_semantic     = mean(Semantic_Similarity, na.rm = TRUE),
+    mean_phonological = mean(Phonological_Similarity, na.rm = TRUE),
+    mean_frequency    = mean(Frequency_Value, na.rm = TRUE), 
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Rating_Switch = dplyr::recode(Rating_Switch,
+      `0` = "Within Cluster Transition",
+      `1` = "Switch"
+    )
+  ) %>%
+  pivot_longer(
+    names_to = "cue", 
+    cols = c(mean_semantic, mean_phonological, mean_frequency)
+  )
+
+
+switch_results<- both_switches_lexical%>%
+  group_by(cue) %>%                                   
+  nest() %>%                                         
+ mutate(
+    model = map(data, ~ lm(value ~ domain*Rating_Switch*fluency_score, data = .)) 
+  )
+
+print("Semantic")
+switch_results$model[[1]] %>% summary()
+print("phonological")
+switch_results$model[[2]] %>% summary()
+print("Frequency")
+switch_results$model[[3]] %>% summary()
+
+```
+
+
+```{r}
+plots_switch<-switch_results %>% 
+  mutate(
+    emmip_plot = map(model, ~ 
+      emmip(.x, domain ~ Rating_Switch ,  
+            cov.reduce = range, CI = TRUE) +
+      labs(title = "", x = "Switch", y = paste("Estimated", unique(cue)))
+      +scale_colour_paletteer_d("rcartocolor::Temps")  +
+      scale_fill_paletteer_d("rcartocolor::Temps") +
+      theme_few() + 
+      theme(legend.position = "top")))
+
+plots_switch$emmip_plot[[1]]
+plots_switch$emmip_plot[[2]]
+plots_switch$emmip_plot[[3]]
 ```
 
 
