@@ -360,7 +360,7 @@ all_ratings_spec <- rbind(
 #combine
 both_switches<-all_ratings_spec %>% left_join(model_predicted_switches, by=c("ratedFluencyId","domain","Word1","Word2","Pair"),relationship = "many-to-many")
 
-# % of missing comparison data due to exclusions throwing off transitions & people with static best models
+# % of missing comparison data due to prepilot data, incomplete games, & exclusions throwing off transitions & people with static best models (verified 9/1) -- add prepilot filter
 both_switches %>%
   group_by(domain) %>%
   summarise(percent_na = mean(is.na(Model_Switch)) * 100)
