@@ -355,12 +355,12 @@ all_ratings_spec <- rbind(
   filter(!is.na(Word2)) %>%
   mutate(Pair = paste(Word1, Word2, sep = "_")) %>%
   select(ratedFluencyId, domain, Word1, Word2, Pair, Rating_Switch) %>%
-  ungroup() %>%filter(ratedFluencyId %in% model_predicted_switches)
+  ungroup()
 
 #combine
 both_switches<-all_ratings_spec %>% left_join(model_predicted_switches, by=c("ratedFluencyId","domain","Word1","Word2","Pair"),relationship = "many-to-many")
 
-# checking missing data - note  NAs here due to prepilot data, incomplete games, exclusions throwing off transitions, & people with static best models (verified) -- add pilot start date filter
+# % of missing comparison data due to exclusions throwing off transitions & people with static best models
 both_switches %>%
   group_by(domain) %>%
   summarise(percent_na = mean(is.na(Model_Switch)) * 100)
@@ -428,7 +428,7 @@ both_switches_lexical <- both_switches_clean %>%
   ungroup() %>%
   pivot_longer(
     names_to = "cue",
-    cols = c(Semantic_Similarity, Phonological_Similarity, Frequency_Value)
+    cols = c(semantic,phonological,frequency)
   )
 
 
