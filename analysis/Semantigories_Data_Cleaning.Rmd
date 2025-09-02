@@ -221,7 +221,7 @@ processed_fluency <- rbind(
   ungroup() %>%
   filter(num_items > 4)
 
-write.csv(processed_fluency, "clean_full_fluency.csv", row.names = FALSE)
+#write.csv(processed_fluency, "clean_full_fluency.csv", row.names = FALSE)
 
 
 # drop ids with too few items from raw data
