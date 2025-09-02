@@ -117,7 +117,7 @@ ratings_tagged %>%
 
 ```{r}
 ##CLEANED DATA 
-#Exclusions kept to not throw off designations but replacements incl
+#replacements & spell check w/ exclusions kept to not throw off designations 
 #import clean data
 animals_clean<-read.csv("ratings_evaluations/animals_evaluated_ratings.csv") %>%mutate(domain="Animals")
 occupations_clean<-read.csv("ratings_evaluations/occupations_evaluated_ratings.csv")%>%mutate(domain="Occupations")
@@ -318,12 +318,11 @@ ratings_clusters+ratings_switches
 model_predicted_switches <- read.csv("best_switches_by_indv.csv") %>%
   select(-Switch) %>%
   rename(
-    ratedFluencyId = fluencyId,
+    ratedFluencyId = Subject,
     Word           = Fluency_Item,
     Switch         = Switch_Value
   ) %>%
-  select(ratedFluencyId, Word, Switch, domain, Semantic_Similarity,
-         Phonological_Similarity, Frequency_Value) %>%
+  select(ratedFluencyId, Word, Switch, domain, semantic,phonological,frequency) %>%
   group_by(ratedFluencyId) %>%
   mutate(
     Word1         = Word,
@@ -335,12 +334,12 @@ model_predicted_switches <- read.csv("best_switches_by_indv.csv") %>%
   ungroup() %>%
   mutate(Pair = paste(Word1, Word2, sep = "_")) %>%
   select(ratedFluencyId, Word1, Word2, Pair, Model_Switch, fluency_score,
-         domain, Semantic_Similarity, Phonological_Similarity, Frequency_Value) %>%
+         domain, semantic,phonological,frequency) %>%
   left_join(ids) %>%
   select(-gameId)
 
 
-#redoing all_ratings to specify order
+#redoing all_ratings to include original order
 all_ratings_spec <- rbind(
   animals_clean, occupations_clean, beach_clean,
   classroom_clean, excuses_clean, burning_home_clean) %>%
@@ -356,21 +355,21 @@ all_ratings_spec <- rbind(
   filter(!is.na(Word2)) %>%
   mutate(Pair = paste(Word1, Word2, sep = "_")) %>%
   select(ratedFluencyId, domain, Word1, Word2, Pair, Rating_Switch) %>%
-  ungroup()
+  ungroup() %>%filter(ratedFluencyId %in% model_predicted_switches)
 
 #combine
 both_switches<-all_ratings_spec %>% left_join(model_predicted_switches, by=c("ratedFluencyId","domain","Word1","Word2","Pair"),relationship = "many-to-many")
 
-# % of missing data due to replacements throwing off transitions
+# checking missing data - note  NAs here due to prepilot data, incomplete games, exclusions throwing off transitions, & people with static best models (verified) -- add pilot start date filter
 both_switches %>%
   group_by(domain) %>%
   summarise(percent_na = mean(is.na(Model_Switch)) * 100)
 
 
 #Counts of within cluster vs switch trials across methods
-model_count<-both_switches %>%
-  count(Model_Switch, name = "n_Model") 
-rating_count<-both_switches %>%
+model_count<-both_switches %>%group_by(domain)%>%
+  count(Model_Switch, name = "n_Model")
+rating_count<-both_switches %>%group_by(domain)%>%
   count(Rating_Switch, name = "n_SelfRating") 
 model_count
 rating_count
@@ -416,21 +415,20 @@ ggplot(phi_by_domain, aes(x = domain, y = phi_value, fill = domain)) +
 ```{r}
 both_switches_lexical <- both_switches_clean %>%
   group_by(ratedFluencyId, domain, Rating_Switch, fluency_score) %>%
-  summarise(
-    mean_semantic     = mean(Semantic_Similarity, na.rm = TRUE),
-    mean_phonological = mean(Phonological_Similarity, na.rm = TRUE),
-    mean_frequency    = mean(Frequency_Value, na.rm = TRUE), 
-    .groups = "drop"
-  ) %>%
   mutate(
-    Rating_Switch = dplyr::recode(Rating_Switch,
+    Rating_Switch = dplyr::recode(
+      Rating_Switch,
       `0` = "Within Cluster Transition",
-      `1` = "Switch"
+      `1` = "Switch"),
+    domain = factor(
+      domain,
+      levels = c("Animals", "Occupations", "Beach", "Classroom", "Excuses", "Burning Home")
     )
   ) %>%
+  ungroup() %>%
   pivot_longer(
-    names_to = "cue", 
-    cols = c(mean_semantic, mean_phonological, mean_frequency)
+    names_to = "cue",
+    cols = c(Semantic_Similarity, Phonological_Similarity, Frequency_Value)
   )
 
 
