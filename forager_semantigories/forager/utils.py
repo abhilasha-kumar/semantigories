@@ -72,11 +72,11 @@ def prepareData(path, domain):
         replacement_df = df.copy()
         print("We did not find exact matches for " + str(len(oov)) + " items in our vocabulary. Any items for which we find a reasonable match will be automatically replaced. For all other OOV items, you may:")
         while True:
-            choice = input("type 'e' to exclude these words from the fluency lists but continue with the rest of the list, \ntype 't' to truncate each fluency list at the first occurrence of such a word, \nor type 'r' to assign a mean semantic/phonological vector and random frequency to any such word and continue with the rest of the list. \nThen, press enter. \n")
-            choices = ['e', 't', 'r']
-            if choice not in choices:
-                print("Entry invalid. Try again.") 
-                continue
+            # choice = input("type 'e' to exclude these words from the fluency lists but continue with the rest of the list, \ntype 't' to truncate each fluency list at the first occurrence of such a word, \nor type 'r' to assign a mean semantic/phonological vector and random frequency to any such word and continue with the rest of the list. \nThen, press enter. \n")
+            # choices = ['e', 't', 'r']
+            # if choice not in choices:
+            #     print("Entry invalid. Try again.") 
+            #     continue
 
             for word in set(oov):
                 # get closest match in vocab and check edit distance
@@ -84,19 +84,20 @@ def prepareData(path, domain):
 
                 if len(closest_word)>0 and nltk.edit_distance(word, closest_word[0]) <= 2:
                     replacements[word] = closest_word[0]
-                elif choice == "e":
-                    # exclude this word from the list
+                else:
+                #elif choice == "e":
+                # exclude this word from the list
                     exclude(word, df)
                     replacements[word] = "EXCLUDE"
 
-                elif choice == "r":
-                    # change all occurrences of word to "UNK"
-                    replacements[word] = "UNK"
-                else: 
-                    # truncate fluency list before instance of OOV item
-                    while word in df.values:
-                        trunc(word, df)
-                    replacements[word] = "TRUNCATE"
+                # elif choice == "r":
+                #     # change all occurrences of word to "UNK"
+                #     replacements[word] = "UNK"
+                # else: 
+                #     # truncate fluency list before instance of OOV item
+                #     while word in df.values:
+                #         trunc(word, df)
+                #     replacements[word] = "TRUNCATE"
             break        
         df['entry'] = df['entry'].map(lambda x: replacements.get(x, x))
         

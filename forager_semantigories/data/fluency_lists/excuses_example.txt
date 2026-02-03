@@ -1,0 +1,64 @@
+SID	entry
+48dcf785-be90-48e9-aeb1-4394a6bebf24	car crash
+48dcf785-be90-48e9-aeb1-4394a6bebf24	fire
+48dcf785-be90-48e9-aeb1-4394a6bebf24	slept in
+48dcf785-be90-48e9-aeb1-4394a6bebf24	sleep
+48dcf785-be90-48e9-aeb1-4394a6bebf24	internet
+48dcf785-be90-48e9-aeb1-4394a6bebf24	money
+48dcf785-be90-48e9-aeb1-4394a6bebf24	food
+48dcf785-be90-48e9-aeb1-4394a6bebf24	time
+a0606628-f8e3-4f72-84cf-925b641a48bd	car broke down
+a0606628-f8e3-4f72-84cf-925b641a48bd	sick
+a0606628-f8e3-4f72-84cf-925b641a48bd	child sick
+a0606628-f8e3-4f72-84cf-925b641a48bd	traffic
+a0606628-f8e3-4f72-84cf-925b641a48bd	house burned down
+a0606628-f8e3-4f72-84cf-925b641a48bd	pulled over
+a0606628-f8e3-4f72-84cf-925b641a48bd	slept in late
+a0606628-f8e3-4f72-84cf-925b641a48bd	alarm didnt go off
+a0606628-f8e3-4f72-84cf-925b641a48bd	took wrong turn
+a0606628-f8e3-4f72-84cf-925b641a48bd	gps malfucntion
+f65553e0-6961-49f0-87e7-ae8e69b91859	traffic
+f65553e0-6961-49f0-87e7-ae8e69b91859	late night
+f65553e0-6961-49f0-87e7-ae8e69b91859	drinking
+f65553e0-6961-49f0-87e7-ae8e69b91859	child
+f65553e0-6961-49f0-87e7-ae8e69b91859	out of fuel
+064a957b-abe0-418f-8f66-c726c1c857b6	didn't want to come
+064a957b-abe0-418f-8f66-c726c1c857b6	missed alarm
+064a957b-abe0-418f-8f66-c726c1c857b6	traffic
+064a957b-abe0-418f-8f66-c726c1c857b6	did not care
+064a957b-abe0-418f-8f66-c726c1c857b6	took too long to get dressed
+064a957b-abe0-418f-8f66-c726c1c857b6	had to make a stop
+064a957b-abe0-418f-8f66-c726c1c857b6	had to get kids ready
+064a957b-abe0-418f-8f66-c726c1c857b6	waiting for spouse
+064a957b-abe0-418f-8f66-c726c1c857b6	accident
+064a957b-abe0-418f-8f66-c726c1c857b6	forgot
+bb8b9855-2739-461a-857e-40b39e8b4fe9	traffic
+bb8b9855-2739-461a-857e-40b39e8b4fe9	overslept
+bb8b9855-2739-461a-857e-40b39e8b4fe9	missed alarm
+bb8b9855-2739-461a-857e-40b39e8b4fe9	tire blew
+bb8b9855-2739-461a-857e-40b39e8b4fe9	car broke down
+bb8b9855-2739-461a-857e-40b39e8b4fe9	stopped for coffee
+bb8b9855-2739-461a-857e-40b39e8b4fe9	had a wreck
+bb8b9855-2739-461a-857e-40b39e8b4fe9	couldn't find a ride
+bb8b9855-2739-461a-857e-40b39e8b4fe9	family issues
+bb8b9855-2739-461a-857e-40b39e8b4fe9	waiting on spouse
+bb8b9855-2739-461a-857e-40b39e8b4fe9	weather
+bb8b9855-2739-461a-857e-40b39e8b4fe9	bus ran late
+bb8b9855-2739-461a-857e-40b39e8b4fe9	no ride
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	traffic
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	overslept
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	emergency at home
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	flat tire
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	sickness
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	bad weather
+dcca7c3d-09c5-40d1-845c-18cc36a7f99d	accident
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	car trouble
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	tired
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	traffic
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	anxiety
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	bored
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	lazy
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	rude
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	slow
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	kids
+07ee5dad-0fe0-48f8-b0b9-5eaa36c98e1d	sad

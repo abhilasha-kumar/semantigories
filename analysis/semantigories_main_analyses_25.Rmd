@@ -11,7 +11,7 @@ knitr::opts_chunk$set(echo = TRUE)
 
 
 # SET UP
-### Libraries
+## Libraries
 ```{r}
 library(tidyverse)
 library(ggthemes)
@@ -37,148 +37,1547 @@ library(patchwork)
 library(ggridges)
 library(forcats)
 library(broom)
+library(broom.mixed)
 ```
 
-### Data Import & Organization
+## Functions
+
 ```{r}
 
-# Lexical data
-animals_lex_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")%>%filter(Subject!="990d04f5-bf7b-41c1-a61c-737e68f1cf48") # note this subject entered in items in an incorrect way, dropping from analyses
-occupations_lex_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_lex_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
-classroom_lex_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
-excuses_lex_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
-burning_home_lex_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","lexical_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
+read_forager_results <- function(output_dir, filename, zip_pattern = "_forager_results\\.zip$") {
 
-all_lexical = rbind(animals_lex_results,occupations_lex_results,beach_lex_results,classroom_lex_results,excuses_lex_results,burning_home_lex_results)%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))) %>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))
+  zip_files <- list.files(output_dir, pattern = zip_pattern,full.names = TRUE)
+  map_dfr(zip_files, function(zip_path) {
+    domain <- str_extract(basename(zip_path), "^[^_]+")
+    read_csv(unz(zip_path, filename),show_col_types = FALSE) %>%
+      mutate(domain = domain)
+  })
+}
 
-# checking counts
-stopifnot((nrow(animals_lex_results)+nrow(occupations_lex_results)+ nrow(beach_lex_results) + nrow(classroom_lex_results) +
-             nrow(excuses_lex_results) + nrow(burning_home_lex_results)) == nrow(all_lexical) )
+domain_lookup <- tibble(
+  domain_raw = c(
+    "animals", "occupations",
+    "beach", "classroom",
+    "excuses", "burning"
+  ),
+  domain_clean = c(
+    "Animals", "Occupations",
+    "Beach", "Classroom",
+    "Excuses", "Burning Home"
+  ),
+  cattype = c(
+    "taxonomic", "taxonomic",
+    "thematic", "thematic",
+    "adhoc", "adhoc"
+  )
+)
+
+apply_domain_metadata <- function(df) {
+  df %>%
+    left_join(domain_lookup, by = c("domain" = "domain_raw")) %>%
+    # Animals-specific exclusion
+    filter(
+      !(domain_clean == "Animals" &
+          Subject == "990d04f5-bf7b-41c1-a61c-737e68f1cf48")
+    ) %>%
+    mutate(
+      domain   = factor(domain_clean, levels = c(
+        "Animals", "Occupations",
+        "Beach", "Classroom",
+         "Burning Home","Excuses"
+      )),
+      cattype  = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))
+    ) %>%
+    select(-domain_clean)  # remove intermediate column
+}
+
+
+```
+
+
+## Data Import & Organization
+```{r}
+# Note gameid = overall participant id, fluencyid = specific list id / Subject in other files
+game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% 
+  select (gameId, fluencyId) %>%unique() %>% rename(Subject = fluencyId)
+
+forager_main = "../forager_semantigories/output/main"
+
+all_lexical <- read_forager_results(forager_main,"lexical_results.csv") %>%
+  apply_domain_metadata()
+
+all_items <- read_forager_results(forager_main, "individual_descriptive_stats.csv") %>%
+  apply_domain_metadata()%>%
+  rename("fluency_score"="#_of_Items")%>%
+  dplyr::select(domain, cattype, Subject, fluency_score, 
+         Semantic_Similarity_mean, Frequency_Value_mean, Phonological_Similarity_mean) %>% 
+  na.omit() %>%
+  filter(!is.na(fluency_score))
+
+all_switches <- read_forager_results(forager_main, "switch_results.csv") %>%
+  apply_domain_metadata()
 
 lexical_subjects_per_domain <- all_lexical %>%
   group_by(domain) %>%
-  summarize(Subject = n_distinct(Subject))
+  dplyr::summarize(Subject = n_distinct(Subject))
 
-# Indv descriptive stats data
-animals_indv_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")%>%filter(Subject!="990d04f5-bf7b-41c1-a61c-737e68f1cf48")
-occupations_indv_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_indv_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Beach",cattype="thematic")
-classroom_indv_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Classroom",cattype="thematic")
-excuses_indv_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Excuses", cattype="adhoc")
-burning_home_indv_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","individual_descriptive_stats.csv")) %>% mutate(domain = "Burning Home",cattype="adhoc")
-
-all_indv = rbind(animals_indv_results,occupations_indv_results,beach_indv_results,classroom_indv_results,excuses_indv_results,burning_home_indv_results) %>% rename("fluency_score"="#_of_Items")%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc")))%>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))%>%separate(Switch_Method, 
-           into = c("method", "param1", "param2", "param3"), # separating out parameters
-           sep = "_", 
-           fill = "right")%>%mutate(full_method=paste(method,param1,param2,param3,sep="_"))
-
-# checking counts
-stopifnot((nrow(animals_indv_results)+nrow(occupations_indv_results)+ nrow(beach_indv_results) + nrow(classroom_indv_results) +
-             nrow(excuses_indv_results) + nrow(burning_home_indv_results)) == nrow(all_indv) )
-
-indv_subjects_per_domain <- all_indv %>%
-  group_by(domain) %>%
-  summarize(Subject = n_distinct(Subject))
-
-stopifnot(lexical_subjects_per_domain == indv_subjects_per_domain)
-
-# Model results
-animals_model_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","model_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")%>%filter(Subject!="990d04f5-bf7b-41c1-a61c-737e68f1cf48")
-occupations_model_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","model_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_model_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","model_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
-classroom_model_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","model_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
-excuses_model_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","model_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
-burning_home_model_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","model_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
-
-all_models = rbind(animals_model_results,occupations_model_results,beach_model_results,classroom_model_results,excuses_model_results,burning_home_model_results)%>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc")))%>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home"))) %>%
-  separate(Model, 
-           into = c("forage", "foraging_type", "method", "param1", "param2", "param3"), # separating out model parameters
-           sep = "_", 
-           fill = "right") %>%
-  mutate(
-    forage = factor(forage),
-    foraging_type = factor(foraging_type),
-    method = factor(method),
-    param1 = factor(param1),
-    param2 = factor(param2),
-    param3 = factor(param3))%>%
-  mutate(model_type = fct_recode(foraging_type, 
-                                  `pstatic` = "phonologicalstatic", # renaming models
-                                  `plocal` = "phonologicaldynamiclocal",
-                                  `pglobal` = "phonologicaldynamicglobal",
-                                  `pswitch` = "phonologicaldynamicswitch",
-                                  `static` = "static", 
-                                  `dynamic` = "dynamic", 
-                                  `random` = "random")) %>%
-  mutate(full_method=paste(method,param1,param2,param3,sep="_"))%>%
-  mutate(full_model=paste(model_type,full_method,sep="_"))
-# might take a few minutes to run
-
-# checking counts
-stopifnot((nrow(animals_model_results)+nrow(occupations_model_results)+ nrow(beach_model_results) + nrow(classroom_model_results) +
-             nrow(excuses_model_results) + nrow(burning_home_model_results)) == nrow(all_models) )
-
-model_subjects_per_domain <- all_models %>%
-  group_by(domain) %>%
-  summarize(Subject = n_distinct(Subject))
-
-stopifnot(lexical_subjects_per_domain == model_subjects_per_domain)
-
-# Import switch designations
-# This takes a while ~ 30 min
-animals_switch_results <- read_csv(unz("../forager_semantigories/output/animals_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Animals", cattype = "taxonomic")%>%filter(Subject!="990d04f5-bf7b-41c1-a61c-737e68f1cf48")
-occupations_switch_results <- read_csv(unz("../forager_semantigories/output/occupations_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Occupations", cattype = "taxonomic")
-beach_switch_results=read_csv(unz("../forager_semantigories/output/beach_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Beach")%>% mutate(cattype="thematic")
-classroom_switch_results=read_csv(unz("../forager_semantigories/output/classroom_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Classroom")%>% mutate(cattype="thematic")
-excuses_switch_results=read_csv(unz("../forager_semantigories/output/excuses_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Excuses")%>% mutate(cattype="adhoc")
-burning_home_switch_results=read_csv(unz("../forager_semantigories/output/burning_home_forager_results.zip","switch_results.csv")) %>% mutate(domain = "Burning Home")%>% mutate(cattype="adhoc")
-
-all_switches = rbind(animals_switch_results,occupations_switch_results,beach_switch_results,classroom_switch_results,excuses_switch_results,burning_home_switch_results) %>% separate(Switch_Method, into = c("method", "param1", "param2", "param3"), sep = "_", fill = "right")%>%mutate(full_method=paste(method,param1,param2,param3,sep="_")) %>%mutate(cattype = factor(cattype, levels = c("taxonomic", "thematic", "adhoc")))%>%mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))
-
-# checking counts
 switches_subjects_per_domain <- all_switches %>%
   group_by(domain) %>%
   summarize(Subject = n_distinct(Subject))
 
-stopifnot((nrow(animals_switch_results)+nrow(occupations_switch_results)+ nrow(beach_switch_results) + nrow(classroom_switch_results) +
-             nrow(excuses_switch_results) + nrow(burning_home_switch_results)) == nrow(all_switches) )
-
 stopifnot(lexical_subjects_per_domain == switches_subjects_per_domain)
 
+all_coverage = read_csv("../forager_semantigories/output/coverage_all_domains.csv") %>%
+  mutate(domain = ifelse(domain == "burning_home", "burning", domain)) %>%
+  rename(Subject = ID) %>%
+  apply_domain_metadata()
+
 ```
-#################################################################
 # LEXICAL ANALYSES
 ```{r}
 # setting up the df
-lexical_analysis_data<-all_indv %>% select(Subject, Semantic_Similarity_mean, Phonological_Similarity_mean, Frequency_Value_mean, 
-         fluency_score, domain, cattype) %>% na.omit() %>%
+lexical_analysis_data<-all_items %>%
   rename("semantic" = "Semantic_Similarity_mean", 
          "phonological" = "Phonological_Similarity_mean",
          "frequency" = "Frequency_Value_mean")%>%
   pivot_longer(names_to = "cue", cols=c(semantic,phonological,frequency))
 
+```
 
-# Does fluency score differ by domain
+
+## Does fluency score differ by domain
+
+```{r}
 fluency_lm = lm(data = lexical_analysis_data, fluency_score ~ domain)
 summary(fluency_lm)
 car::Anova(fluency_lm)
 emmeans(fluency_lm, pairwise~domain, pbkrtest.limit = 38553)
+```
+
+### plot
+
+```{r}
+fluency_plot <- lexical_analysis_data %>%
+  ggplot(aes(x = domain, y = fluency_score, fill = domain)) +
+  geom_boxplot(color = "black") +
+  ylim(0, 45) +  
+  labs(y = 'number of items', x = "", title = "") +
+  theme_few() +
+  theme(legend.position="none",axis.text.x = element_text(size = 14, angle = 45, hjust = 1)) +
+  scale_fill_paletteer_d("rcartocolor::Temps") 
+
+fluency_plot
+
+ggsave("plots/fluency_score.pdf", fluency_plot, , width = 4, height = 3)
+
+```
 
 
-# Does semantic similarity, phonological similarity, and frequency predict fluency across domains
-# Run lm() for each cue and extract results
-lexical_results <- lexical_analysis_data  %>%
+## Does semantic similarity, phonological similarity, and frequency  differ by domains
+```{r}
+lexical_raw_results <- lexical_analysis_data  %>%
   group_by(cue) %>%                                   # Group by lexical cue
   nest() %>%                                         # Nest data by cue
  mutate(
-    model = map(data, ~ lm(fluency_score~ domain * value, data = .))) # Fit models
+    model = map(data, ~ lm(value ~ domain, data = .x)),
+    emmeans = map(model, ~ emmeans(.x, ~ domain)),
+    contrasts = map(
+      emmeans,
+      ~ pairs(.x, adjust = "holm")   # or "tukey", "bonferroni", "fdr"
+    ),
+    tidy_contrasts = map(contrasts, broom::tidy)
+  ) %>%
+  select(cue, tidy_contrasts) %>%
+  unnest(tidy_contrasts) %>%
+  mutate(
+    adj.p.value = round(adj.p.value, 3)
+  )
+
+lexical_raw_results    
+```
+### plot
+```{r}
+# plotting raw values
+cue_labels <- c(
+  `Semantic\nSimilarity` = "Semantic Similarity",
+  `Phonological\nSimilarity` = "Phonological Similarity",
+  `Word\nFrequency` = "Word Frequency")
+
+lexical_raw_plot <- lexical_analysis_data %>%
+  group_by(domain, cue) %>%
+  tidyboot_mean(value, nboot = 100, na.rm = TRUE) %>%
+  mutate(cue = fct_recode(cue, 
+                      `Semantic\nSimilarity` = "semantic", 
+                      `Phonological\nSimilarity` = "phonological",
+                      `Word\nFrequency` = "frequency"),
+         cue = factor(cue, levels = c("Semantic\nSimilarity", 
+                                      "Phonological\nSimilarity", 
+                                      "Word\nFrequency"))) %>%  # Reorder facets
+  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
+  facet_wrap(~cue, scales = "free_y", labeller = as_labeller(cue_labels)) + 
+  geom_col(width=0.8,position = position_dodge(width = 5)) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
+  labs(y = "lexical value", x = "") +  
+  theme_few() +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(axis.text.x = element_text(angle = 46, hjust = 1),
+        legend.position = "none")  # Rotate x-axis labels
+
+lexical_raw_plot
+ggsave("plots/lexical_raw_plot.pdf", lexical_raw_plot, , width = 6, height = 3)
+```
+
+## Does lexical use change over time?
+
+```{r}
+all_lexical_order = all_lexical %>% 
+  group_by(domain, Subject) %>% mutate(itemno = row_number()) %>%
+  pivot_longer(names_to = "cue", cols=c(Semantic_Similarity:Phonological_Similarity)) %>%
+  group_by(Subject) %>%
+  mutate(itempos = (itemno - min(itemno)) / (max(itemno) - min(itemno))) %>%
+  ungroup() %>% filter(itempos != 0)
+
+library(lmerTest)
+order_results <- all_lexical_order %>%
+  group_by(domain, cue) %>%
+  nest() %>%
+  mutate(m_linear = map(data, ~lmer(value ~ itempos + (1 + itempos | Subject),
+                                    data = .x,control = lmerControl(optimizer = "bobyqa"))),
+    m_quad = map(data, ~lmer(value ~ itempos + I(itempos^2) + 
+                               (1 + itempos | Subject),
+                             data = .x, control = lmerControl(optimizer = "bobyqa")))) %>%
+  ## get model metrics
+  mutate(
+    lrt = map2(m_linear, m_quad, ~ anova(.x, .y)),
+    AIC_linear = map_dbl(m_linear, AIC),
+    AIC_quad   = map_dbl(m_quad, AIC),
+    delta_AIC  = AIC_linear - AIC_quad,
+    BIC_linear = map_dbl(m_linear, BIC),
+    BIC_quad   = map_dbl(m_quad, BIC),
+    delta_BIC  = BIC_linear - BIC_quad
+  )
+
+trend_tests <- order_results %>%
+  mutate(tidy = map(m_quad, tidy, effects = "fixed")) %>%
+  select(cue, domain, tidy) %>%
+  unnest(tidy) %>%
+  filter(term %in% c("itempos", "I(itempos^2)")) %>%
+  mutate(component = ifelse(term == "itempos", "linear", "quadratic"),
+         p.value = round(p.value,3))
+# to get overall trajectory
+View(trend_tests %>% filter(component == "linear") %>% arrange(cue))
+```
+### plot
+```{r}
+pred_data <- order_results %>%
+  mutate(preds = map(m_quad, ~ as.data.frame(emmeans(.x,~ itempos,
+                at = list(itempos = seq(0, 1, length.out = 100)))))) %>%
+  select(cue, domain, preds) %>%
+  unnest(preds)
+
+lexical_time_plot = pred_data %>%
+  mutate(cue = as.factor(cue),
+         cue = fct_recode(cue, semantic = "Semantic_Similarity",
+                          phonological = "Phonological_Similarity",
+                          frequency = "Frequency_Value"),
+           cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
+ggplot(aes(x = itempos,y = emmean,color = domain,fill = domain)) +
+  geom_line() +
+  geom_ribbon(aes(ymin = asymp.LCL, ymax = asymp.UCL),alpha = .15,color = NA) +
+  facet_wrap(~ cue, nrow = 1, scales = "free") +
+  labs(x = "relative item position", y = "lexical value", color = "Domain", fill = "Domain") +
+  theme_few() +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  scale_fill_paletteer_d("rcartocolor::Temps") 
+
+lexical_time_plot
+
+ggsave("plots/lexical_time.pdf",lexical_time_plot, width = 8, height = 2.5)
+```
+
+
+## Does lexical source use predict fluency score?
+
+```{r}
+lexical_models <- lexical_analysis_data %>%
+  group_by(domain, cue) %>%
+  nest() %>%
+  mutate(
+    model = map(data, ~ lm(fluency_score ~ value, data = .))
+  )
+
+# Coefficient-level statistics (including p-values)
+coef_table <- lexical_models %>%
+  mutate(tidy = map(model, tidy)) %>%
+  unnest(tidy) %>%
+  filter(term == "value") %>%   # keep only the predictor of interest
+  select(
+    domain, cue,
+    estimate,
+    std.error,
+    statistic,
+    p.value
+  )
+
+# Model-level statistics (R², etc.)
+model_fit_table <- lexical_models %>%
+  mutate(glance = map(model, glance)) %>%
+  unnest(glance) %>%
+  select(
+    domain, cue,
+    r.squared,
+    adj.r.squared,
+    AIC,
+    BIC
+  )
+
+# Optional: merge into one table
+full_stats_table <- coef_table %>%
+  left_join(model_fit_table, by = c("domain", "cue")) %>%
+  group_by(domain) %>%
+  mutate(p.fdr = round(p.adjust(p.value, method = "fdr"),3)) %>%
+  ungroup()
+```
+### plot 
+```{r}
+predictions <- lexical_models %>%
+  mutate(pred_grid = map(data,
+    ~ tibble(value = seq(min(.x$value, na.rm = TRUE),
+                         max(.x$value, na.rm = TRUE),length.out = 50))),
+    preds = map2(model,pred_grid,
+      ~ {preds <- predict(.x,newdata = .y,se.fit = TRUE)
+        bind_cols(.y,tibble(fit = preds$fit,se = preds$se.fit)) %>%
+          mutate(lower = fit - 1.96 * se,upper = fit + 1.96 * se)
+      }
+    )
+  ) %>%
+  select(domain, cue, preds) %>%
+  unnest(preds)
+
+lexical_fluency_plot = predictions %>%
+  mutate(cue = as.factor(cue),
+           cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
+ggplot(aes(x = value, y = fit, color = domain)) +
+  geom_line() +
+  geom_ribbon(
+    aes(ymin = lower, ymax = upper, fill = domain),
+    alpha = 0.2,
+    color = NA
+  ) +
+  facet_wrap(~ cue, scales = "free") +
+  theme_few() +
+  labs(
+    x = "lexical value",
+    y = "predicted fluency score",
+    color = "Domain",
+    fill = "Domain",
+    title = ""
+  )+
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(legend.position = "none",
+        strip.text.x = element_text(size = rel(1.2)))
+
+lexical_fluency_plot
+
+ggsave("plots/lexical_fluency.pdf",lexical_fluency_plot, width = 7, height = 3)
+```
+
+# COVERAGE
+
+## Does higher coverage relate to fluency?
+```{r}
+participant_summary <- all_coverage %>%
+  group_by(domain, Subject) %>%
+  dplyr::summarize(
+    fluency_score = n(),
+    first_item = word[which.min(distance_to_first_item)],
+    mean_distance_to_first = mean(distance_to_first_item, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+coverage_model = lm(data = participant_summary, 
+                      fluency_score ~ mean_distance_to_first*domain)
+car::Anova(coverage_model)
+
+domain_slopes <- emtrends(
+  coverage_model,
+  ~ domain,
+  var = "mean_distance_to_first"
+)
+
+summary(domain_slopes, infer = TRUE)
+```
+
+### plot
+```{r}
+ggplot(participant_summary, aes(x = mean_distance_to_first, y = fluency_score, color = domain)) +
+  geom_point(alpha = 0.1, size = 1) +     
+  geom_smooth(method = "lm", se = TRUE) + 
+  theme_few() +
+  theme(legend.position = "none")+
+  scale_color_paletteer_d("rcartocolor::Temps")+
+  labs(
+    x = "Mean Euclidean distance to first item",
+    y = "Fluency score",
+    color = "Domain",
+    title = ""
+  )
+
+ggsave("plots/coverage_main.pdf", width = 4, height = 4)
+```
+
+## Is coverage related to lexical source use?
+
+```{r}
+all_coverage_lexical_fl = all_items %>% left_join(participant_summary) %>%
+  pivot_longer(names_to = "cue", cols = Semantic_Similarity_mean:Phonological_Similarity_mean)
+
+# Step 1: Standardize within each domain × cue
+all_coverage_lexical_fl_std <- all_coverage_lexical_fl %>%
+  group_by(domain, cue) %>%
+  mutate(
+    fluency_z = scale(fluency_score)[,1],
+    mean_distance_to_first_z = scale(mean_distance_to_first)[,1],
+    value_z = scale(value)[,1],
+    value_group = ifelse(value >= median(value), "High", "Low"),
+    cue = as.factor(cue)) %>%
+  ungroup()
+  
+
+# Step 2: Fit nested standardized models
+all_coverage_lexical_fl_model_std <- all_coverage_lexical_fl_std %>%
+  group_by(domain, cue) %>%
+  nest() %>%
+  mutate(model = map(data, ~ lm(fluency_z ~ mean_distance_to_first_z * value_z, data = .x)))
+
+model_patterns <- all_coverage_lexical_fl_model_std %>%
+  mutate(tidy = map(model, broom::tidy)) %>%
+  select(domain, cue, tidy) %>%
+  unnest(tidy)
+
+model_patterns %>%
+  filter(term == "mean_distance_to_first_z:value_z") %>%
+  select(domain, cue, estimate, p.value) %>%
+  arrange(cue,desc(estimate))
+
+interaction_signif <- model_patterns %>%
+  filter(term == "mean_distance_to_first_z:value_z") %>%
+  mutate(sig_slope_change = p.value < 0.05) %>%
+  select(domain, cue, sig_slope_change)
+```
+### plot
+```{r}
+slope_summary_std <- all_coverage_lexical_fl_model_std %>%
+  mutate(slopes = map2(model, data, ~{
+    m <- .x
+    df <- .y
+    val_quant <- quantile(df$value_z, probs = c(0.25, 0.75), na.rm = TRUE)
+    # slope at Low / High value
+    slope <- coef(m)["mean_distance_to_first_z"] + 
+      coef(m)["mean_distance_to_first_z:value_z"] * val_quant
+    # approximate SE via Delta method
+    SE <- sqrt(
+      vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z"] +
+        (val_quant^2) * vcov(m)["mean_distance_to_first_z:value_z",
+                                "mean_distance_to_first_z:value_z"] +
+      2*val_quant*vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z:value_z"]
+    )
+    tibble(
+      value_group = c("Low", "High"),
+      slope = slope,
+      SE = SE
+    )
+  })) %>%
+  select(domain, cue, slopes) %>%
+  unnest(slopes)%>%
+  mutate(value_group = fct_relevel(value_group, "Low","High")) %>%
+  left_join(interaction_signif, by = c("domain","cue"))
+
+slope_summary_std %>%
+  mutate(cue = as.factor(cue),
+         cue = fct_recode(cue, semantic = "Semantic_Similarity_mean",
+                          phonological = "Phonological_Similarity_mean",
+                          frequency = "Frequency_Value_mean"),
+           cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
+ggplot(aes(x = value_group, y = slope, color = domain, group = domain)) +
+  geom_point(size = 3, position = position_dodge(width = 0.3)) +
+  geom_line(position = position_dodge(width = 0.3), aes(linetype = sig_slope_change)) +
+  geom_errorbar(aes(ymin = slope - 1.96*SE, ymax = slope + 1.96*SE),
+                width = 0.2, position = position_dodge(width = 0.3), size=0.2) +
+  #geom_hline(yintercept = 0, linetype = "dashed") +
+  facet_wrap(~ cue) +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+    scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
+  labs(
+    y = "Slope of distance to first item\npredicting fluency score (SD units)",
+    color = "Domain",
+    x = "lexical value"
+  ) +
+  theme_few(base_size = 14)+
+  theme(legend.position = "none")
+
+ggsave("plots/coverage_lexical.pdf", width = 8, height = 4)
+```
+
+### coverage ID plot
+
+```{r}
+top_first_items <- all_coverage %>%
+  group_by(domain, Subject) %>%
+  slice(which.min(distance_to_first_item)) %>%   # first item per participant
+  ungroup() %>%
+  count(domain, word, name = "n_subjects") %>%
+  group_by(domain) %>%
+  slice_max(n_subjects, n = 3, with_ties = FALSE) %>%
+  ungroup() %>%
+  rename(first_item = word)
+
+eligible_ids <- participant_summary %>%
+  inner_join(top_first_items, by = c("domain", "first_item"))
+
+first_item_map <- eligible_ids %>%
+  group_by(domain) %>%
+  arrange(desc(fluency_score), first_item) %>%
+  distinct(first_item) %>%
+  mutate(facet_label = paste0("first_", row_number())) %>%
+  select(domain, first_item, facet_label)
+
+set.seed(123)
+
+selected_ids <- eligible_ids %>%
+  group_by(domain, first_item) %>%
+  dplyr::summarize(
+    high_ID = sample(Subject[fluency_score == max(fluency_score)], 1),
+    low_ID  = sample(Subject[fluency_score == min(fluency_score)], 1),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(cols = c(high_ID, low_ID),
+               names_to = "performance_group",
+               values_to = "Subject") %>%
+  mutate(performance_group = factor(performance_group,
+                                    levels = c("high_ID", "low_ID"),
+                                    labels = c("High fluency", "Low fluency")))
+
+first_item_plot_data <- all_coverage %>%
+  inner_join(selected_ids, by = c("Subject", "domain")) %>%
+  filter(distance_to_first_item != 0) %>%
+  left_join(participant_summary %>% select(Subject, fluency_score), by = c("Subject")) %>%
+  left_join(first_item_map, by = c("domain", "first_item"))
+
+first_word_labels <- first_item_plot_data %>%
+  group_by(domain, facet_label) %>%
+  dplyr::summarize(
+    label = paste("first item:", first(first_item)),      # actual first word
+    x = 1.5,                        # midpoint between two violins: High=1, Low=2
+    y = max(distance_to_first_item, na.rm = TRUE) + 0.05, # slightly above max
+    .groups = "drop"
+  )
+
+chosen_domain = "Animals"
+first_item_plot_data %>%
+  filter(domain == chosen_domain) %>%
+ggplot(aes(x = performance_group, y = distance_to_first_item)) +
+  geom_violin(fill = "lightblue", alpha = 0.4) +
+  geom_jitter(aes(color = fluency_score), width = 0.15, size = 2) +
+  ggrepel::geom_text_repel(aes(label = word), size = 3, max.overlaps = 30, show.legend = FALSE) +
+  facet_grid(domain ~ facet_label, scales = "free_x", switch = "x") +
+  scale_color_viridis_c(option = "plasma") +
+  theme_minimal() +
+  geom_label(
+      data = first_word_labels %>%
+        filter(domain == chosen_domain),
+      aes(x = x, y = 1.3, label = label),
+      inherit.aes = FALSE,
+      size = 4,
+      fontface = "bold",
+      fill = "white",      # background color
+      color = "black",     # border color
+      label.size = 0.5,    # border thickness
+      alpha = 0.8          # transparency
+) +
+  labs(
+    x = "",
+    y = "Distance from first item",
+    title = "Participant fluency outcomes as a function of distance to first items",
+    subtitle = "High (left) vs Low (right) fluency participants",
+    color = "Fluency Score"
+  ) +
+  theme(
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    strip.text.x = element_blank(),
+    strip.text.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    legend.position = "none"
+  )
+
+ggsave("plots/coverage_example.pdf", width = 10, height = 6)
+```
+
+
+
+# MODELS
+
+## load occupations (REMOVE ONCE HPC DONE)
+
+```{r}
+library(data.table)
+
+csvpath <- "/Volumes/a.kumar/all_levy/forager_semantigories/checkpoints"
+
+combined_dt <- rbindlist(
+  lapply(
+    list.files(csvpath, pattern = "_occupations\\.csv$", full.names = TRUE),
+    fread
+  ),
+  use.names = TRUE,
+  fill = TRUE
+)
+
+fwrite(combined_dt, "../forager_semantigories/output/combined_occupations.csv")
+
+## later reading
+
+combined_dt <- fread("../forager_semantigories/output/combined_animals_occupations.csv")
+
+```
+
+## load all domains
+```{r}
+
+model_main = "../forager_semantigories/output/all-levy"
+
+all_models <- read_forager_results(model_main, "model_results.csv") %>%
+  # apply_domain_metadata() %>%
+  # add animals and occupations temp data
+  rbind(combined_dt %>% mutate(domain = "occupations")) %>%
+  apply_domain_metadata() %>%
+  mutate(model_type = coalesce(model_type, "null")) %>%
+  # add item-level info
+  left_join(all_items, by = c("Subject", "domain", "cattype")) %>%
+  # fix parameter counts for dynamic models
+  mutate(
+    switch_params = case_when(
+      model_type != "dynamic"                        ~ 0,
+      Switch_Method %in% c(
+        "simdrop",
+        "norms_associative",
+        "norms_categorical"
+      )                                              ~ 0,
+      str_detect(Switch_Method, "^delta_")           ~ 2,
+      str_detect(Switch_Method, "^multimodaldelta_") ~ 3,
+      str_detect(Switch_Method, "^multimodal_")      ~ 1,
+      TRUE                                           ~ NA_real_
+    ),
+    k_params = n_params + switch_params,
+    AIC_corrected = 2 * k_params + 2 * nll,
+    BIC_corrected = k_params * log(fluency_score) + 2 * nll
+  ) %>%
+  # compute null BIC once per Subject × domain
+  group_by(Subject, domain) %>%
+  mutate(nullBIC = BIC_corrected[model_type == "null"][1]) %>%
+  ungroup() %>%
+  mutate(deltaBIC = nullBIC - BIC_corrected)
+
+# subject count per domain 
+
+all_models %>% select(domain, Subject) %>% distinct() %>% group_by(domain) %>% count()
+```
+## model comparison 
+
+### best model per subject distribution
+```{r}
+best_models_per_subject <- all_models %>%
+  group_by(domain, Subject) %>%
+  mutate(
+    any_better = any(deltaBIC >= 3 & model_type != "null"),
+    best_non_null = max(deltaBIC[model_type != "null"], na.rm = TRUE)
+  ) %>%
+  filter(
+    (any_better & model_type != "null" & deltaBIC == best_non_null) |
+    (!any_better & model_type == "null")
+  ) %>%
+  ungroup()
+
+best_percents = best_models_per_subject %>%
+  # remove duplicates
+  select(-Switch_Method) %>% distinct() %>%
+  count(domain, model_type) %>%
+  group_by(domain) %>%
+  mutate(percent = 100 * n / sum(n)) 
+```
+#### plot
+```{r}
+best_percents %>%  
+  mutate(model_type = as.factor(model_type),
+         model_type = fct_recode(model_type,
+                                 Foraging = "dynamic",
+                                 Levy = "levy",
+                                 `Random Walk` = "static",
+                                 Null = "null")) %>%
+  ggplot(aes(x = domain, y = percent, fill = model_type)) +
+  geom_col(position = "stack") +
+  geom_text(aes(label = ifelse(round(percent) > 0, paste0(round(percent), "%"), "")),
+            position = position_stack(vjust = 0.5), size = 3) +
+  labs(
+    x = "",
+    y = "Percentage of Participants",
+    fill = "Model",
+    title = "Distribution of Best-Fitting Models Across Categories"
+  ) +
+  scale_fill_carto_d()+
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "bottom"
+  )
+
+ggsave("plots/model_overall.pdf", width = 6, height = 5)
+
+```
+
+## evidence analysis
+
+```{r}
+ranked_models <- all_models %>%
+  group_by(domain, Subject, model_type) %>%
+  # identify if any model beats null
+  mutate(any_better = any(deltaBIC >= 3 & model_type != "null")) %>%
+  filter(
+    # if at least one model beats null, keep the best non-null
+    (any_better & model_type != "null" & deltaBIC == max(deltaBIC)) |
+    # otherwise keep the null
+    (!any_better & model_type == "null")
+  ) %>%
+  ungroup() %>%
+  #collapse duplicate parameterizations within each model_type
+  group_by(domain, Subject, model_type) %>%
+  # keep only one representative per model_type
+  slice_max(deltaBIC, n = 1, with_ties = FALSE) %>%  
+  ungroup() %>%
+  # rank
+  group_by(domain, Subject) %>%
+  arrange(desc(deltaBIC)) %>%
+  mutate(rank = row_number()) %>%  # rank 1 = best, rank 2 = second best
+  ungroup() %>%
+  filter(rank <= 2) %>%  # keep only best and next-best
+  select(domain, Subject, rank, model_type, deltaBIC) %>%
+  pivot_wider(
+    names_from  = rank,
+    values_from = c(model_type, deltaBIC),
+    names_glue  = "{.value}_rank{rank}",
+    values_fill = list(deltaBIC = NA_real_, model_type = NA_character_)
+  ) %>%
+  mutate(
+    deltaBIC_gap = deltaBIC_rank1 - deltaBIC_rank2,
+    evidence_strength = case_when(
+      is.na(deltaBIC_rank2) ~ "null_only",
+      deltaBIC_gap < 3      ~ "negligible",
+      deltaBIC_gap < 7      ~ "moderate",
+      deltaBIC_gap < 10     ~ "strong",
+      TRUE                  ~ "very_strong"
+    )
+  )
+```  
+### plot
+```{r}
+ranked_models %>%
+  filter(!model_type_rank1 %in% c("null")) %>%
+  mutate(evidence_strength = fct_recode(factor(evidence_strength), 
+                                   `negligible (<3)` = "negligible",
+                                   `moderate [3-6)` = "moderate",
+                                   `strong [7-10)` = "strong",
+                                   `very strong (>=10)` = "very_strong"),
+         evidence_strength = fct_relevel(factor(evidence_strength),
+                                         "negligible (<3)",
+                                         "moderate [3-6)", "strong [7-10)", 
+                                         "very strong (>=10)")) %>%
+  # Step 1: count number of subjects per evidence_strength
+  group_by(domain, model_type_rank1, evidence_strength) %>%
+  count(name = "n") %>%
+  # Step 2: compute proportions within each domain × model_type
+  group_by(domain, model_type_rank1) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup() %>%
+  mutate(model_type_rank1 = as.factor(model_type_rank1),
+         model_type_rank1 = fct_recode(model_type_rank1,
+                                 Foraging = "dynamic",
+                                 Levy = "levy",
+                                 `Random Walk` = "static")) %>%
+  # Step 3: plot proportions
+  ggplot(aes(x = model_type_rank1, y = prop, fill = evidence_strength)) +
+  geom_col(position = "stack") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  facet_wrap(~domain, nrow =1) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    x = "",
+    y = "Percentage of Participants",
+    fill = "Evidence Strength",
+    title = "Relative Evidence Strength for Models across Categories"
+  ) +
+  theme_few(base_size = 12) +
+  scale_fill_manual(values = c("thistle", "palegreen2", "palegreen3", "palegreen4" ))+
+  #scale_fill_brewer(palette = "RdYlGn")+  
+  labs(fill = expression(Delta~BIC))+
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.spacing = unit(1, "lines")
+  )
+ggsave("plots/model_evidence.pdf", width = 10, height = 5)
+```
+
+## foraging models
+
+### best-fitting cluster-switch method
+
+```{r}
+## what forms a cluster?
+library(ggplot2)
+
+best_models_per_subject %>% filter(model_type == "dynamic") %>%
+  separate(Switch_Method, into = c("method", "p1", "p2", "p3"), sep = "_") %>%
+  select(-c(p1,p2,p3)) %>% distinct() %>%
+  count(domain, method, name = "n") %>%
+  group_by(domain) %>%
+  mutate(
+    prop = n / sum(n)
+  ) %>%
+  ungroup() %>%
+ggplot(aes(x = domain, y = prop, fill = method)) +
+  geom_col(position = "dodge") +
+  scale_y_continuous(labels = scales::percent_format()) +
+  labs(
+    x = "Domain",
+    y = "Proportion of participants",
+    fill = "Method"
+  ) +
+  theme_few() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+best_dynamic_switch = best_models_per_subject %>% filter(model_type == "dynamic") %>%
+  group_by(domain, Subject) %>%
+  slice_max(order_by = BIC_corrected, n = 1, with_ties = FALSE) %>%
+  select(Subject, domain, Switch_Method, starts_with("beta_"))
+
+cluster_switch_maindata = all_switches %>% 
+  inner_join(
+    best_dynamic_switch %>% 
+      select(Subject, domain, Switch_Method), 
+    by = c("Subject", "domain", "Switch_Method")
+  ) %>%
+  group_by(domain, Subject, Switch_Method) %>% mutate(item = row_number())%>%
+  left_join(all_lexical %>%
+              group_by(Subject) %>% mutate(item = row_number())) %>%
+  mutate(level = ifelse(Switch_Value == 1, "global", "local")) %>%
+  filter(item !=1) %>%
+  pivot_longer(names_to = "cue",
+               cols=c(Semantic_Similarity,Phonological_Similarity,Frequency_Value),
+               values_to = "behavior")
+
+library(broom.mixed)
+library(lmerTest)
+
+mean_cluster_switch_model <- cluster_switch_maindata %>% 
+  group_by(domain, cue) %>% 
+  nest() %>%
+  mutate(
+    model = map(data, ~ lmer(
+      behavior ~ level + (1 | Subject),
+      data = .x
+    )),
+    tidy_model = map(model, ~ tidy(.x, effects = "fixed"))  # includes p-values
+  ) %>%
+  select(domain, cue, tidy_model) %>%
+  unnest(tidy_model) %>% filter(term == "levellocal") %>%
+  mutate(p.value = round(p.value,3))
+
+
+mean_cluster_switch_model %>%
+  mutate(sig = p.value < 0.05,
+    cue = factor(cue,levels = c("Semantic_Similarity", "Phonological_Similarity", "Frequency_Value"))) %>%
+  mutate(cue = fct_recode(cue, 
+                      `Semantic Similarity` = "Semantic_Similarity", 
+                      `Phonological Similarity` = "Phonological_Similarity",
+                      `Word Frequency` = "Frequency_Value"),
+         cue = factor(cue, levels = c("Semantic Similarity", 
+                                      "Phonological Similarity", 
+                                      "Word Frequency"))) %>%
+  ggplot(aes(x = domain, y = estimate, color = domain)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_pointrange(
+    aes(
+      ymin = estimate - 1.96 * std.error,
+      ymax = estimate + 1.96 * std.error,
+      linetype = sig
+    ),
+    position = position_dodge(width = 0.4)
+  ) +
+  facet_wrap(~ cue, scales = "free_y") +
+  scale_linetype_manual(values = c("dashed","solid")) +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  theme_few() +
+  labs(
+    x = "",
+    y = "Estimated difference between\nswitch vs. cluster trials",
+    linetype = "p < .05"
+  )+theme(legend.position = "none", 
+          #axis.text.x = element_text(angle = 45, hjust = 1),
+          axis.text.x = element_blank(),
+          axis.ticks.x= element_blank()
+          )
+
+ggsave("plots/dynamic_cluster_lexical.pdf", width = 6, height = 3)
+```
+
+
+#### raw plot (not in paper yet)
+```{r}
+cluster_switch_maindata %>%
+  group_by(domain, cue, Subject, level) %>%
+  summarise(
+    mean_value = mean(behavior, na.rm = TRUE),
+    .groups = "drop"
+  )%>%
+  ggplot(aes(x = level, y = mean_value, fill = level)) +
+  geom_violin(trim = FALSE, alpha = 0.6) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, alpha = 0.8) +
+  facet_wrap(domain ~ cue, scales = "free_y") +
+  scale_fill_manual(values = c("local" = "#4E79A7", "global" = "#E15759")) +
+  theme_few() +
+  labs(
+    x = "",
+    y = "Mean lexical value (per subject)"
+  )
+
+
+```
+#### correlations with beta parameters
+
+```{r}
+best_dynamic_switch_lexical = all_switches %>% 
+  inner_join(
+    best_dynamic_switch %>% 
+      select(Subject, domain, Switch_Method, starts_with("beta")), 
+    by = c("Subject", "domain", "Switch_Method")
+  ) %>%
+  group_by(domain, Subject, Switch_Method) %>% mutate(item = row_number())%>%
+  left_join(all_lexical %>%
+              group_by(Subject) %>% mutate(item = row_number())) %>%
+  mutate(level = ifelse(Switch_Value == 1, "global", "local")) %>%
+  filter(item !=1) %>%
+  ungroup() %>%
+  group_by(domain, Subject, Switch_Method, level) %>%
+  dplyr::summarise(sem = mean(Semantic_Similarity),
+                   phon = mean(Phonological_Similarity),
+                   freq = mean(Frequency_Value),
+                   .groups = "drop") %>%
+    pivot_longer(names_to = "cue", cols=c(sem,phon,freq),values_to = "behavior") %>%
+  left_join(best_dynamic_switch)%>%
+  pivot_longer(
+    cols = starts_with("beta_"),
+    names_to = c("beta_cue", "beta_scope"),
+    names_pattern = "beta_(.*)_(.*)",
+    values_to = "beta"
+  ) %>%
+  # Keep only the beta that corresponds to the cue x level combination
+  filter((cue == beta_cue & level == beta_scope))
+  
+
+dynamic_correlations = best_dynamic_switch_lexical %>%
+  #filter(!is.na(behavior) & !is.na(beta)) %>%
+  group_by(domain, cue, level) %>%
+  dplyr::summarize(
+    r = cor(behavior, beta, use = "complete.obs"),
+    p = round(cor.test(behavior, beta)$p.value,3),
+    n = sum(complete.cases(behavior, beta)),
+    .groups = "drop"
+  )
+```
+
+#### plot (not in paper)
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+# Step 1: Compute Fisher z-transformation and confidence intervals
+dynamic_correlations_ci <- best_dynamic_switch_lexical %>%
+  group_by(domain, cue, level) %>%
+  summarise(
+    r = cor(behavior, beta, use = "complete.obs"),
+    n = sum(complete.cases(behavior, beta)),
+    .groups = "drop"
+  ) %>%
+  # Fisher z-transform
+  mutate(
+    z = 0.5 * log((1 + r)/(1 - r)),
+    se_z = 1 / sqrt(n - 3),
+    z_upper = z + 1.96 * se_z,
+    z_lower = z - 1.96 * se_z,
+    # back-transform to r
+    r_upper = (exp(2*z_upper) - 1) / (exp(2*z_upper) + 1),
+    r_lower = (exp(2*z_lower) - 1) / (exp(2*z_lower) + 1)
+  )
+
+# Step 2: Plot
+ggplot(dynamic_correlations_ci, aes(x = cue, y = r, color = level, group = level)) +
+  geom_point(position = position_dodge(0.3), size = 3) +
+  geom_errorbar(aes(ymin = r_lower, ymax = r_upper), 
+                width = 0.2, position = position_dodge(0.3)) +
+  facet_wrap(~ domain) +
+  labs(
+    y = "Correlation (r)",
+    x = "Cue",
+    color = "Switch Level",
+    title = "Local vs. Global Correlations Across Categories"
+  ) +
+  theme_minimal(base_size = 14)
+
+```
+
+
+## levy models
+
+#### levy parameter exploration
+
+```{r}
+
+best_models_per_subject %>%
+  filter(model_type == "levy") %>% 
+  group_by(domain) %>%
+  summarize(mean_alpha = mean(alpha),
+            mean_p = mean(p))
+
+mean_alpha = best_models_per_subject %>%
+  filter(model_type == "levy") %>% 
+  group_by(domain) %>% 
+  tidyboot_mean(alpha, nboot = 100, na.rm = TRUE)
+
+best_models_per_subject %>%
+  filter(model_type == "levy") %>% 
+  ggplot(aes(x = domain, y = alpha, group = domain, fill = domain)) + 
+  geom_violin(trim = FALSE, alpha = 0.6) +
+  geom_boxplot(
+    width = 0.06,
+    outlier.shape = NA,
+    alpha = 0.8
+  ) +
+  geom_point(data= mean_alpha, aes(x = domain, y = empirical_stat), size = 2,
+             color = "blue")+
+  facet_wrap(~domain, scales = "free", nrow=1)+
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme_few()+theme(legend.position = "none", axis.text.x = element_blank(),
+                    axis.ticks.x = element_blank())+
+  labs(x="", y = "Levy exponent")
+ggsave("plots/levy_alpha.pdf" , width = 8, height = 2.5)
+
+
+levy_correlations = best_models_per_subject %>%
+  filter(model_type == "levy") %>%
+  pivot_longer(names_to="cue", cols = c(Semantic_Similarity_mean, Phonological_Similarity_mean,
+                                        Frequency_Value_mean)) %>%
+  group_by(domain, cue) %>%
+  dplyr::summarize(
+    r = cor(value, alpha, use = "complete.obs"),
+    p = round(cor.test(value, alpha)$p.value,3),
+    n = sum(complete.cases(value, alpha)),
+    .groups = "drop"
+  ) %>%
+  arrange(cue)
+
+
+```
+
+#### levy alpha plot (not in paper)
+```{r}
+library(tidyverse)
+
+# Define binning schemes
+alpha_breaks <- seq(1, 5, by = 0.5)
+p_breaks <- seq(0, 1, by = 0.1)
+
+# Combine alpha and p into long format
+param_plot_data <- best_models_per_subject %>%
+    filter(model_type == "levy") %>%   # Exclude null-model subjects
+  select(domain, Subject, alpha, p) %>%
+  pivot_longer(cols = c(alpha, p), names_to = "parameter", values_to = "value") %>%
+  mutate(
+    bin = case_when(
+      parameter == "alpha" ~ cut(value, breaks = alpha_breaks, include.lowest = TRUE),
+      parameter == "p" ~ cut(value, breaks = p_breaks, include.lowest = TRUE)
+    )
+  ) %>%
+  group_by(parameter, domain, bin) %>%
+  summarise(n = n(), .groups = "drop_last") %>%
+  mutate(
+    prop = n / sum(n),
+    pct_label = if_else(prop > 0.05, paste0(round(prop * 100), "%"), NA_character_)
+  ) %>%
+  ungroup()
+
+# Plot both parameters with facets
+param_plot <- param_plot_data %>%
+  #filter(parameter == "p") %>%
+  ggplot(aes(x = domain, y = prop, fill = bin, label = pct_label)) +
+  geom_bar(stat = "identity", position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  facet_wrap(~parameter, scales = "free_y") +
+  scale_fill_viridis_d(option = "cividis", direction = 1, begin = 0.2, end = 0.9)+
+  geom_text(
+      position = position_stack(vjust = 0.5),
+      size = 3,
+      color = "black",
+      fontface = "bold",
+      na.rm = TRUE
+    )+
+  labs(
+    x = "Domain",
+    y = "Proportion of Subjects",
+    fill = "Parameter Range",
+    title = "Distribution of Alpha and p Across Domains"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    legend.position = "right",
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    strip.text = element_text(face = "bold")
+  )
+
+param_plot
+```
+
+## cue usage
+
+```{r}
+cue_long <- best_models_per_subject %>%
+  select(-c(Switch_Method)) %>% distinct() %>%
+  filter(model_type != "null") %>%   # exclude null models
+  select(domain, Subject, model_type, starts_with("beta_")) %>%
+  pivot_longer(
+    cols = starts_with("beta_"),
+    names_to = c("cue", "level"),   # split name like beta_sem_local
+    names_pattern = "beta_(.*)_(.*)",
+    values_to = "beta"
+  ) %>%
+  mutate(used = !is.na(beta) & beta != 0)
+
+cue_use_model <- cue_long %>%
+  filter(used) %>%
+  filter(model_type %in% c("dynamic", "levy")) %>%
+  group_by(domain,cue) %>%
+  nest() %>%
+  mutate(
+    model = map(
+      data,
+      ~ lmer(
+          beta ~ level  * model_type + (1 | Subject),
+          data = .x,
+          control = lmerControl(check.rankX = "ignore")
+        )
+    )
+  ) %>%
+  mutate(
+    emmeans = map(
+      model,
+      ~ emmeans(.x, ~ level | model_type)
+    ),
+    tidy_emmeans = map(emmeans, broom::tidy)
+  ) %>%
+  select(cue, tidy_emmeans) %>%
+  unnest(tidy_emmeans)
+
+
+cue_use_model %>%
+  mutate(
+    lower = estimate - 1.96 * std.error,
+    upper = estimate + 1.96 * std.error,
+    level = factor(level, levels = c("local", "global")),
+    domain   = factor(domain, levels = c(
+        "Animals", "Occupations",
+        "Beach", "Classroom",
+         "Burning Home","Excuses"
+      ))) %>%
+  ggplot(aes(x = level,y = estimate,group = domain,color = domain)) +
+  geom_line(alpha = 0.6) +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower, ymax = upper),width = 0.08,alpha = 0.6) +
+  facet_grid(cue ~ model_type, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  labs(
+    x = "Search mode",
+    y = "Estimated cue weight (β)",
+    color = "Domain",
+    title = "Model-based estimates of lexical cue weighting",
+    subtitle = "Local vs. global search across domains and model types"
+  ) +
+  theme_few(base_size = 13) +
+  theme(
+    legend.position = "top",
+    strip.text = element_text(face = "bold"),
+    panel.spacing = unit(1, "lines")
+  )
+
+
+cue_usage <- cue_long %>%
+  group_by(domain, model_type, level, cue) %>%
+  summarise(
+    n_used = sum(used),
+    n_subjects = n(),
+    prop_used = n_used / n_subjects,
+    mean_beta = mean(beta[used], na.rm = TRUE),   # mean beta only where cue was used
+    median_beta = median(beta[used], na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+
+cue_usage %>%
+  mutate(
+    cue   = fct_relevel(cue, "sem", "phon", "freq"),
+    level = fct_relevel(level, "local", "global")
+  ) %>%
+  ggplot(aes(
+    x = cue,
+    y = level,
+    size = prop_used,
+    color = mean_beta
+  )) +
+  geom_point(alpha = 0.85) +
+  facet_grid(domain ~ model_type) +
+  scale_size_continuous(
+    name = "Proportion of subjects",
+    range = c(2, 8),
+    labels = scales::percent
+  ) +
+  scale_color_gradient2(
+    low = "#4575b4",
+    mid = "white",
+    high = "#d73027",
+    midpoint = 0,
+    name = "Mean beta weight"
+  ) +
+  labs(
+    x = "Lexical cue",
+    y = "Search type",
+    title = "Cue usage and weighting across search type, model, and category"
+  ) +
+  theme_few() +
+  theme(
+    strip.text.y = element_text(angle = 0),
+    panel.spacing = unit(1, "lines")
+  )
+
+ggplot(cue_usage, aes(x = model_type, y = prop_used, fill = domain)) +
+  geom_col() +
+  facet_wrap(~ cue) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    y = "Proportion of subjects using cue",
+    x = "Lexical cue"
+  ) +
+  theme_few()
+
+ggplot(cue_usage, aes(x = level, y = mean_beta, color = domain)) +
+  geom_point(size = 3) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  facet_wrap(cue~ model_type) +
+  labs(
+    y = "Mean beta weight",
+    x = "Lexical cue"
+  ) +
+  theme_few()+
+  scale_color_paletteer_d("rcartocolor::Temps")
+
+
+```
+
+#### cue co-occurrence analysis
+```{r}
+library(dplyr)
+library(tidyr)
+library(stringr)
+
+cue_long_combo <- best_models_per_subject %>%
+  select(-Switch_Method) %>%
+  distinct() %>%
+  select(Subject, model_type, domain, starts_with("beta_")) %>% 
+  pivot_longer(
+    cols = starts_with("beta_"),
+    names_to = c("cue", "level"),
+    names_pattern = "beta_(.*)_(.*)",
+    values_to = "beta"
+  ) %>%
+  filter(!is.na(beta)) %>%
+  mutate(
+    cue = recode(cue,
+                 sem  = "semantic",
+                 freq = "frequency",
+                 phon = "phonological"),
+    level = factor(level, levels = c("local", "global"))
+  ) %>%
+  group_by(Subject, model_type, level) %>%
+  mutate(
+    combo = str_c(sort(unique(cue)), collapse = " + ")
+  ) %>%
+  ungroup()
+
+cue_long_combo %>% group_by(domain, model_type, level, combo) %>% count()
+  
+# Summarize beta by domain, model_type, level, and combo
+cue_combo_summary <- cue_long_combo %>%
+  filter(!model_type %in% c("null")) %>%
+  group_by(domain, model_type, cue, level, combo) %>%
+  summarise(
+    beta_mean = mean(beta, na.rm = TRUE),
+    beta_se   = sd(beta, na.rm = TRUE) / sqrt(n()),
+    n = n(),
+    .groups = "drop"
+  ) %>% ungroup()%>%
+  group_by(domain, model_type, level) %>%
+  mutate(prop = n / sum(n)) %>%
+  arrange(domain, model_type, level, combo, desc(n))
+
+library(dplyr)
+library(tidyr)
+
+cue_table <- cue_combo_summary %>%
+  ungroup() %>%
+  mutate(beta_mean_se = paste0(round(beta_mean, 2), " ± ", round(beta_se, 2))) %>%
+  mutate(cue_level = paste(cue, level, sep = "_")) %>%
+  select(domain, model_type, combo, n, cue_level, beta_mean_se) %>% 
+  pivot_wider(
+    names_from = cue_level,
+    values_from = beta_mean_se
+  ) %>%
+  select(domain, model_type,combo, n, ends_with("_local"), ends_with("_global")) %>%
+  arrange(domain, desc(n))
+
+cue_combo_summary %>% 
+ggplot(aes(x = model_type, y = prop, fill = combo)) +
+  geom_col() +
+  facet_grid(level~domain ) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    x = "Model Type",
+    y = "Proportion of Subjects",
+    fill = "Cue Combination",
+    title = "Distribution of Cue Combinations by Level, Domain, and Model Type"
+  ) +
+  theme_minimal(base_size = 12)
+
+```
+
+# INDIVIDUAL CONSISTENCY ANALYSES
+```{r}
+# consistency of fluency scores within the individual
+# set up df
+fluency_wide <- all_items %>% left_join(game_ids)%>%
+  tidyr::pivot_wider(
+    id_cols = gameId,
+    names_from = domain,
+    values_from = fluency_score) 
+  
+# ICC - reliability of one domain score as a measure of overall fluency within an individual
+library(irr) 
+icc_result <- icc(
+  fluency_wide %>% select(-gameId),  
+  model = "twoway",
+  type = "consistency",
+  unit = "single")
+print(icc_result)
+# ICC = 0.545, p<.001 - high within individual consistency
+
+  
+# Permutation analysis- Does fluency score from another domain (from same indv) predict fluency score better than another participant's (ie compared to random chance)
+
+domains <- c("Animals","Occupations","Beach","Classroom","Excuses","Burning Home")
+
+# Quick check of domains 
+perm_fluency <- all_items %>% left_join(game_ids)
+
+perm_test <- function(df, d1, d2, n_perm = 5000) {
+  if (!(d1 %in% df$domain) || !(d2 %in% df$domain)) {
+    return(tibble(d1 = d1, d2 = d2,
+                  observed_r = NA_real_,
+                  p_value = NA_real_,
+                  note = "domain missing in data"))}
+
+  sub1 <- df %>% filter(domain == d1) %>% select(gameId, fluency_score)
+  sub2 <- df %>% filter(domain == d2) %>% select(gameId, fluency_score)
+
+  # align by gameIds
+  common_ids <- intersect(sub1$gameId, sub2$gameId)
+  sub1 <- sub1 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
+  sub2 <- sub2 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
+
+  x <- sub1$fluency_score
+  y <- sub2$fluency_score
+
+  # drop NAs
+  ok <- is.finite(x) & is.finite(y)
+  x <- x[ok]; y <- y[ok]
+
+  if (length(x) < 3) {
+    return(tibble(d1 = d1, d2 = d2,
+                  observed_r = NA_real_,
+                  p_value = NA_real_,
+                  note = "insufficient paired values"))}
+
+  obs <- cor(x, y)
+
+  set.seed(123)
+  perm_dist <- replicate(n_perm, cor(x, sample(y)))
+
+  tibble(
+    d1 = d1, d2 = d2,
+    observed_r = obs,
+    p_value = mean(abs(perm_dist) >= abs(obs)),
+    note = NA_character_)}
+
+# run tests for all pairs
+pairs <- as_tibble(t(combn(domains, 2))) %>% rename(d1 = V1, d2 = V2)
+
+results <- pmap_dfr(pairs, ~ perm_test(perm_fluency, ..1, ..2, n_perm = 1000))
+
+print(results)
+
+# p value < .001 for all possible pairs, an indv's score in another domain much stronger predictor than random
+```
+
+# DEMOGRAPHICS
+```{r}
+# set up df, only incl modeled ids
+games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%rename("gameId"="id")%>%select(gameId,userId)
+demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%left_join(games)%>%filter(gameId %in% fluency_wide$gameId)
+
+
+# clean df
+demos_clean <- demos %>%filter(age>0)%>%
+  mutate(
+    gender_simple = case_when(
+      str_detect(str_to_lower(gender), "f") |
+      str_detect(str_to_lower(gender), "woman") ~ "Female",
+
+      str_detect(str_to_lower(gender), "m") |
+      str_detect(str_to_lower(gender), "man") ~ "Male",
+
+      TRUE ~ "Other"),
+    race_simple = case_when(
+      # If more than one race listed (comma-separated)
+      str_detect(race, ",") ~ "More than One Race",
+      
+      # Handle missing or empty entries
+      is.na(race) | str_trim(race) == "" ~ NA_character_,
+      
+      # Otherwise keep the single race as-is
+      TRUE ~ race))
+
+# gender
+gender_summary <- demos_clean %>%
+  count(gender_simple) %>%
+  mutate(prop = n / sum(n))
+
+# age
+avg_age <- demos_clean %>%
+  summarise(
+    mean_age = mean(age, na.rm = TRUE),
+    sd_age   = sd(age, na.rm = TRUE),
+    min_age  = min(age, na.rm = TRUE),
+    max_age  = max(age, na.rm = TRUE))
+
+# education
+edu_summary <- demos_clean %>%
+  count(educationLevel) %>%
+  mutate(prop = n / sum(n))
+
+# race
+race_summary <- demos_clean %>%
+  count(race_simple) %>%
+  mutate(prop = n / sum(n))
+
+# Native english speaker
+english_summary <- demos_clean %>%
+  count(nativeEnglishSpeaker) %>%
+  mutate(prop = n / sum(n))
+
+# EnglishAOA
+avg_AOA_age <- demos_clean %>%
+  mutate(ageOfEnglishLearning = ifelse(nativeEnglishSpeaker,0,ageOfEnglishLearning)) %>%
+  group_by(nativeEnglishSpeaker) %>%
+  summarise(mean_AOA_age = mean(ageOfEnglishLearning, na.rm = TRUE),sd_AOA=sd(ageOfEnglishLearning,na.rm = TRUE))
+
+print(avg_age)
+edu_summary
+gender_summary
+race_summary
+english_summary
+print(avg_AOA_age)
+
+# Looking at relationship between fluency and demographic info
+# set up df
+demo_corr<-demos_clean%>%left_join(fluency_wide) %>% 
+  pivot_longer(names_to = "domain", cols = Animals:Occupations) %>%
+  rename(fluency_score = value) %>%
+  mutate(educationLevel = as.factor(educationLevel),
+         educationLevel = fct_relevel(educationLevel,
+                                      "elementarySchool", "highSchool", 
+                                      "collegeOrUniversity", "mastersOrHigher"))
+
+# does age predict fluency
+age_lm<-lm(fluency_score~domain*age,data=demo_corr)
+car::Anova(age_lm)
+
+demo_corr %>%
+  ggplot(aes(x=age, y = fluency_score, color = domain, group = domain)) +
+  geom_smooth(method="lm")+
+  scale_color_paletteer_d("rcartocolor::Temps")+
+  theme_few()
+
+
+# does education predict fluency
+ed_lm<-lm(fluency_score~domain*educationLevel,
+          # not enough data for this group
+          data=demo_corr%>%filter(educationLevel!="elementarySchool")) 
+
+car::Anova(age_lm)
+
+as.data.frame(emmeans(ed_lm, ~ domain * educationLevel))%>%
+  filter(educationLevel!="elementarySchool") %>%
+ggplot(aes(x = educationLevel,
+           y = emmean,
+           color = domain,
+           group = domain)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                width = 0.1) +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  labs(y = "Estimated fluency score",
+       x = "Education level",
+       title = "Domain × Education interaction (model-estimated)") +
+  theme_few()
+```
+
+# CHANNING EXTRA
+
+```{r}
+# Does semantic similarity, phonological similarity, and frequency predict fluency across domains
+# Run lm() for each cue and extract results
+lexical_results <- lexical_analysis_data  %>%
+  group_by(domain,cue) %>%                                   # Group by lexical cue
+  nest() %>%                                         # Nest data by cue
+ mutate(
+    model = map(data, ~ lm(fluency_score~ value, data = .))) # Fit models
     
 # View results
 model_summaries <- lexical_results %>%
   mutate(model_summary = map(model, broom::tidy)) %>%
   unnest(model_summary)
-View(model_summaries)
+#View(model_summaries)
 
 # get by domain simple slopes
 domain_slopes <- lexical_results %>%
@@ -195,6 +1594,7 @@ p.value = formatC(p.value, format = "f", digits = 4))
 domain_slopes
 
 ```
+
 
 ## Lexical Analyses w/ RT as Covariate
 ```{r}
@@ -256,66 +1656,6 @@ p.value = formatC(p.value, format = "f", digits = 4))
 domain_slopes_rt
 ```
 
-## LEXICAL PLOTS
-
-```{r}
-# Fluency Plot
-fluency_plot <- lexical_analysis_data %>%
-  ggplot(aes(x = domain, y = fluency_score, fill = domain)) +
-  geom_boxplot(color = "black") +
-  ylim(0, 40) +  
-  labs(y = '', x = "", title = "") +
-  theme_few() +
-  theme(legend.position="none",axis.text.x = element_text(size = 14, angle = 45, hjust = 1)) +
-  scale_fill_paletteer_d("rcartocolor::Temps") 
-
-fluency_plot
-
-#Lexical Plots
-# plotting raw values
-cue_labels <- c(
-  `Semantic\nSimilarity` = "Semantic Similarity",
-  `Phonological\nSimilarity` = "Phonological Similarity",
-  `Word\nFrequency` = "Word Frequency")
-
-lexical_raw_plot <- lexical_analysis_data %>%
-  group_by(domain, cue) %>%
-  tidyboot_mean(value, nboot = 100, na.rm = TRUE) %>%
-  mutate(cue = fct_recode(cue, 
-                      `Semantic\nSimilarity` = "semantic", 
-                      `Phonological\nSimilarity` = "phonological",
-                      `Word\nFrequency` = "frequency"),
-         cue = factor(cue, levels = c("Semantic\nSimilarity", 
-                                      "Phonological\nSimilarity", 
-                                      "Word\nFrequency"))) %>%  # Reorder facets
-  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
-  facet_wrap(~cue, scales = "free_y", labeller = as_labeller(cue_labels)) + 
-  geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = NULL, x = "Domain") +  
-  theme_few() +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))  # Rotate x-axis labels
-
-lexical_raw_plot
-
-## Model predicted lexical plot
-plots_domain <- lexical_results %>%
-  mutate(
-    emmip_plot = map(model, ~ 
-      emmip(.x, domain~ value, 
-            cov.reduce = range, CI = TRUE) + 
-      labs(title = unique(cue),x="fluency score") + 
-      guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
-      theme(aspect.ratio = 1)))
-
-
-  plots_domain$emmip_plot[[1]]
-  plots_domain$emmip_plot[[2]]
-  plots_domain$emmip_plot[[3]]
-```
-##########################################################################
 # MODEL ANALYSES - FINDING BEST-FIT MODELS
 
 ## Best Model for Each Specific Domain
@@ -335,7 +1675,8 @@ random_nLL_lookup <- all_models %>%
 full_model_data_parameters<-all_models %>%mutate(parameter_link=paste(model_type,method,sep="_"))
 
 # importing parameter counts
-parameters<-read.csv("Semantigories_BIC_Parameters.csv") %>%select(parameter_link,k)
+#parameters<-read.csv("Semantigories_BIC_Parameters.csv") %>%select(parameter_link,k)
+parameters<-read.csv("BICparams_noswitch.csv") %>%select(parameter_link,k)
 
 bic <- full_model_data_parameters %>%
   left_join(just_fluency, by = c("Subject", "domain")) %>%
@@ -360,7 +1701,7 @@ lowest_bic %>%
 # median delta BIC
 # BY DOMAIN
 median_delta_bic = bic %>% 
-  mutate(deltaBIC  = randomBIC - optimalBIC) %>%
+  mutate(deltaBIC  = randomBIC - optimalBIC)# %>%
   group_by(cattype,domain,full_model) %>%
   summarise(mediandeltaBIC = median(deltaBIC)) %>%
   arrange(desc(mediandeltaBIC)) %>%
@@ -388,11 +1729,6 @@ median_delta_bic_participant = bic %>%
 
 #write.csv(median_delta_bic_participant,"indv_best_models.csv")
 
-
-# link gameIDs
-# Note gameid = overall participant id, fluencyid = specific list id
-game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% select (gameId, fluencyId) %>%unique()
-
 median_delta_bic_participant_id <- median_delta_bic_participant %>%
   rename(fluencyId = Subject) %>%
   left_join(game_ids, by = "fluencyId") %>%
@@ -410,150 +1746,6 @@ best_models_indv <- all_models %>%
   group_by(domain)
 
 ```
-
-##############################################################################
-# CONSISTENCY ANALYSES
-```{r}
-# consistency of fluency scores within the individual
-# set up df
-fluency_wide <- lexical_analysis_data%>%rename("fluencyId"="Subject")%>%select(-cue,-value,-cattype)%>%unique()%>%left_join(game_ids, by = "fluencyId")%>%select(-fluencyId)%>%
-  tidyr::pivot_wider(
-    id_cols = gameId,
-    names_from = domain,
-    values_from = fluency_score) 
-  
-# ICC - reliability of one domain score as a measure of overall fluency within an individual
-library(irr) 
-icc_result <- icc(
-  fluency_wide %>% select(-gameId),  
-  model = "twoway",
-  type = "consistency",
-  unit = "single")
-print(icc_result)
-# ICC = 0.545, p<.001 - high within individual consistency
-
-  
-# Permutation analysis- Does fluency score from another domain (from same indv) predict fluency score better than another participant's (ie compared to random chance)
-
-domains <- c("Animals","Occupations","Beach","Classroom","Excuses","Burning Home")
-
-# Quick check of domains 
-perm_fluency <- lexical_analysis_data%>%rename("fluencyId"="Subject")%>%select(-cue,-value,-cattype)%>%unique()%>%left_join(game_ids, by = "fluencyId")%>%select(-fluencyId)
-perm_fluency %>%
-  count(domain) %>%
-  print()
-
-perm_test <- function(df, d1, d2, n_perm = 5000) {
-  if (!(d1 %in% df$domain) || !(d2 %in% df$domain)) {
-    return(tibble(d1 = d1, d2 = d2,
-                  observed_r = NA_real_,
-                  p_value = NA_real_,
-                  note = "domain missing in data"))}
-
-  sub1 <- df %>% filter(domain == d1) %>% select(gameId, fluency_score)
-  sub2 <- df %>% filter(domain == d2) %>% select(gameId, fluency_score)
-
-  # align by gameIds
-  common_ids <- intersect(sub1$gameId, sub2$gameId)
-  sub1 <- sub1 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
-  sub2 <- sub2 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
-
-  x <- sub1$fluency_score
-  y <- sub2$fluency_score
-
-  # drop NAs
-  ok <- is.finite(x) & is.finite(y)
-  x <- x[ok]; y <- y[ok]
-
-  if (length(x) < 3) {
-    return(tibble(d1 = d1, d2 = d2,
-                  observed_r = NA_real_,
-                  p_value = NA_real_,
-                  note = "insufficient paired values"))}
-
-  obs <- cor(x, y)
-
-  set.seed(123)
-  perm_dist <- replicate(n_perm, cor(x, sample(y)))
-
-  tibble(
-    d1 = d1, d2 = d2,
-    observed_r = obs,
-    p_value = mean(abs(perm_dist) >= abs(obs)),
-    note = NA_character_)}
-
-# run tests for all pairs
-pairs <- as_tibble(t(combn(domains, 2))) %>% rename(d1 = V1, d2 = V2)
-
-results <- pmap_dfr(pairs, ~ perm_test(perm_fluency, ..1, ..2, n_perm = 1000))
-
-print(results)
-
-# p value < .001 for all possible pairs, an indv's score in another domain much stronger predictor than random
-
-##################################################################
-
-# Consistency of best-fit model across domains within each individual
-observed <- median_delta_bic_participant_id %>%
-  group_by(gameId) %>%
-  summarise(
-    modal_model = names(which.max(table(model_recoded))), # get most common (modal) model 
-    prop_modal = mean(model_recoded == names(which.max(table(model_recoded)))))
-observed_avg <- mean(observed$prop_modal)
-
-# compare to null distribution
-set.seed(123) 
-
-n_perm <- 1000
-null_props <- numeric(n_perm)
-
-for (i in 1:n_perm) {
-  permuted_data <- median_delta_bic_participant_id %>%
-    group_by(domain) %>%              # shuffle across subjects *within each domain*
-    mutate(model_recoded = sample(model_recoded)) %>%
-    ungroup()
-  
-  permuted_summary <- permuted_data %>%
-    group_by(gameId) %>%
-    summarise(
-      modal_model = names(which.max(table(model_recoded))),
-      prop_modal = mean(model_recoded == names(which.max(table(model_recoded)))))
-  
-  null_props[i] <- mean(permuted_summary$prop_modal)}
-
-# plot
-hist(null_props, breaks = 30, main = "Null Distribution of Consistency", xlab = "Mean Proportion Modal Model")
-abline(v = observed_avg, col = "red", lwd = 2)
-
-# permutation test
-p_val <- mean(null_props >= observed_avg)
-print(paste("Permutation p-value =", p_val))
-# no sig within subject consistency
-
-
-# different appproach - entropy
-calc_entropy <- function(x) {
-  p <- table(x) / length(x)
-  -sum(p * log2(p))}
-
-# Calculate entropy per participant
-entropy_by_participant <- median_delta_bic_participant_id %>%
-  group_by(gameId) %>%
-  summarise(
-    entropy = calc_entropy(model_recoded),
-    n_domains = n(),   
-    n_unique_models = n_distinct(model_recoded))
-
-# entropy distribution across participants
-ggplot(entropy_by_participant, aes(x = entropy)) +
-  geom_histogram(bins = 30, fill = "steelblue", color = "white") +
-  labs(
-    title = "Distribution of Model Entropy per Participant",
-    x = "Entropy",
-    y = "Number of Participants") +
-  theme_minimal()
-```
-###########################################################################
 
 # CLUSTERING ANALYSES
 ```{r}
@@ -872,91 +2064,19 @@ phoneme_stem_switch
 
 ```
 
+# NETWORKS
 
-##################################################################################
-# DEMOGRAPHICS
 ```{r}
-# set up df, only incl modeled ids
-games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%rename("gameId"="id")%>%select(gameId,userId)
-demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%left_join(games)%>%filter(gameId %in% median_delta_bic_participant_id$gameId)
-
-
-# clean df
-demos_clean <- demos %>%filter(age>0)%>%
+all_lexical %>%
+  filter(!is.na(Fluency_Item), Fluency_Item != "") %>%
+  mutate(domain_clean = str_replace_all(str_to_lower(domain), " ", "_"))%>%
+  group_by(domain_clean) %>%
+  summarise(words = list(sort(unique(Fluency_Item))), .groups = "drop") %>%
+  rowwise() %>%
   mutate(
-    gender_simple = case_when(
-      str_detect(str_to_lower(gender), "f") |
-      str_detect(str_to_lower(gender), "woman") ~ "Female",
-
-      str_detect(str_to_lower(gender), "m") |
-      str_detect(str_to_lower(gender), "man") ~ "Male",
-
-      TRUE ~ "Other"),
-    race_simple = case_when(
-      # If more than one race listed (comma-separated)
-      str_detect(race, ",") ~ "More than One Race",
-      
-      # Handle missing or empty entries
-      is.na(race) | str_trim(race) == "" ~ NA_character_,
-      
-      # Otherwise keep the single race as-is
-      TRUE ~ race))
-
-# gender
-gender_summary <- demos_clean %>%
-  count(gender_simple) %>%
-  mutate(prop = n / sum(n))
-
-# age
-avg_age <- demos %>%
-  summarise(
-    mean_age = mean(age, na.rm = TRUE),
-    sd_age   = sd(age, na.rm = TRUE),
-    min_age  = min(age, na.rm = TRUE),
-    max_age  = max(age, na.rm = TRUE))
-
-# education
-edu_summary <- demos %>%
-  count(educationLevel) %>%
-  mutate(prop = n / sum(n))
-
-# race
-race_summary <- demos_clean %>%
-  count(race_simple) %>%
-  mutate(prop = n / sum(n))
-
-# Native english speaker
-english_summary <- demos %>%
-  count(nativeEnglishSpeaker) %>%
-  mutate(prop = n / sum(n))
-
-# EnglishAOA
-avg_AOA_age <- demos %>%
-  summarise(mean_AOA_age = mean(ageOfEnglishLearning, na.rm = TRUE),sd_AOA=sd(ageOfEnglishLearning,na.rm = TRUE))
-
-print(avg_age)
-edu_summary
-gender_summary
-race_summary
-english_summary
-print(avg_AOA_age)
-
-# Looking at relationship between fluency and demographic info
-# set up df
-fluency_info<-lexical_analysis_data%>%rename("fluencyId"="Subject")%>%select(-cue,-value,-cattype)%>%unique()%>%left_join(game_ids, by = "fluencyId")
-demo_corr<-demos_clean%>%left_join(fluency_info, by = "gameId")
-
-# does age predict fluency
-age_lm<-lm(fluency_score~domain*age,data=demo_corr)
-summary(age_lm)
-
-
-# does education predict fluency
-ed_lm<-lm(fluency_score~domain*educationLevel,data=demo_corr%>%filter(educationLevel!="elementarySchool")) # not enough data for this group
-summary(ed_lm)
+    filename = paste0("../forager_semantigories/data/lexical_data/", 
+                      domain_clean, "/", domain_clean, "_used_words.txt"),
+    write = list(write_lines(words, filename))
+  )
 ```
-
-
-
-
 

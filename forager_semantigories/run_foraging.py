@@ -44,7 +44,7 @@ fp = "/".join(sys.argv[0].split('/')[:-1])
 #     vocabpath = 'data/lexical_data/vocab.csv'
 
 # Global Variables
-models = ['static','dynamic','pstatic','pdynamic','all']
+models = ['static','dynamic','pstatic','pdynamic','all','levy']
 switch_methods = ['simdrop','multimodal','norms_associative','norms_categorical', 'delta', 'multimodaldelta', 'all']
 
 #Methods
@@ -78,7 +78,7 @@ def get_lexical_data(domain):
     
     return norms, similarity_matrix, phon_matrix, frequency_list,labels
 
-def calculate_model(model, history_vars, switch_names, switch_vecs):
+def calculate_model(model, history_vars, switch_names, switch_vecs, labels, fluency_list):
     """
     1. Check if specified model is valid
     2. Return a set of model functions to pass
@@ -165,11 +165,119 @@ def calculate_model(model, history_vars, switch_names, switch_vecs):
 
             model_results.append((beta_df, beta_ds, beta_dp, nll, nll_vec))
     
+    if model == models[5] or model == models[4]:
+        # define coarse grids
+        p_grid = np.arange(0.0, 1.01, 0.05)  # 0, 0.05, ..., 0.9, 0.95, 1.0
+
+        alpha_grid = [1.0, 1.5, 2.0, 2.5, 3.0]
+
+        if model == models[5] or model == models[4]:
+            for p in p_grid:
+                for a in alpha_grid:
+
+                    # random initial betas
+                    r1 = np.random.rand()
+                    r2 = np.random.rand()
+
+                    # --- optimize betas for this fixed (p,alpha) ---
+                    # Rescale inputs before fitting
+                    freql_scaled, freqh_scaled = rescale_frequencies(history_vars[2], history_vars[3])
+                    siml_scaled, simh_scaled = rescale_similarities(history_vars[0], history_vars[1])
+
+                    v = minimize(lambda b: forage.model_levy(b,
+                                freql=freql_scaled, freqh=freqh_scaled,
+                                siml=siml_scaled, simh=simh_scaled,
+                                p_jump=p, alpha=a, labels=labels, fluency_list=fluency_list),
+                                [r1, r2]).x
+
+                    beta_df = float(v[0])  # freq beta
+                    beta_ds = float(v[1])  # sim beta
+
+                    # compute NLL for best betas
+                    nll, nll_vec = forage.model_levy_report([beta_df, beta_ds],
+                                                            freql=freql_scaled, freqh=freqh_scaled,
+                                                            siml=siml_scaled, simh=simh_scaled,
+                                                            p_jump=p, alpha=a, labels=labels, fluency_list=fluency_list)
+
+                    # append model name with parameters
+                    model_name.append(f'forage_levy_p={p:.2f}_a={a:.1f}')
+                    model_results.append((beta_df, beta_ds, nll, nll_vec))
+    
     # Unoptimized Model
     model_name.append('forage_random_baseline')
     nll_baseline, nll_baseline_vec = forage.model_static_report(beta = [0,0], freql = history_vars[2], freqh = history_vars[3], siml = history_vars[0], simh = history_vars[1])
     model_results.append((0, 0, nll_baseline, nll_baseline_vec))
+
+    # ## get the model with the lowest NLL 
+
+    # # Convert model_results to structured array for convenience
+    # nll_array = np.array([x[2] for x in model_results])  # extract NLLs
+    # best_idx = np.argmin(nll_array)                        # index of lowest NLL
+
+    # # Extract best beta
+    # beta_fit = [model_results[best_idx][0], model_results[best_idx][1]]
+
+    # # Extract best p_jump and alpha from model_name string
+    # import re
+
+    # model_str = model_name[best_idx]
+    # match = re.search(r'p=(\d+\.\d+)_a=(\d+\.\d+)', model_str)
+    # if match:
+    #     p_jump = float(match.group(1))
+    #     alpha = float(match.group(2))
+    # else:
+    #     # fallback if this is the static or baseline model
+    #     p_jump = 0.0
+    #     alpha = None
+
+    # print("Best fit beta:", beta_fit)
+    # print("Best fit p_jump:", p_jump)
+    # print("Best fit alpha:", alpha)
+
+    # p_static, p_jump_vals, p_mix = forage.diagnose_levy_stepwise(
+    #     beta_fit, freql=history_vars[2], freqh=history_vars[3], 
+    #     siml=history_vars[0], simh=history_vars[1], p_jump=p_jump, alpha=alpha
+    # )
+
+    # # Print or visualize
+    # for i, (ps, pj, pm) in enumerate(zip(p_static, p_jump_vals, p_mix)):
+    #     print(f"Step {i}: static={ps:.4f}, jump={pj:.4f}, mixture={pm:.4f}")
+
     return model_name, model_results
+
+def rescale_frequencies(freql, freqh):
+    """
+    Rescale frequencies to [0.1, 1.0] for stable numeric behavior.
+    """
+    freql_scaled = np.array(freql, dtype=float)
+    freqh_scaled = [np.array(fh, dtype=float) for fh in freqh]
+
+    # min-max rescaling per step
+    freql_scaled = 0.1 + 0.9 * (freql_scaled - freql_scaled.min()) / (freql_scaled.max() - freql_scaled.min() + 1e-6)
+    
+    freqh_scaled_new = []
+    for fh in freqh_scaled:
+        fh_scaled = 0.1 + 0.9 * (fh - fh.min()) / (fh.max() - fh.min() + 1e-6)
+        freqh_scaled_new.append(fh_scaled)
+
+    return freql_scaled, freqh_scaled_new
+def rescale_similarities(siml, simh):
+    """
+    Rescale similarities to [0.1, 1.0] to avoid tiny static probabilities.
+    """
+    siml_scaled = np.array(siml, dtype=float)
+    simh_scaled = [np.array(sh, dtype=float) for sh in simh]
+
+    # min-max scaling per step
+    siml_scaled = 0.1 + 0.9 * (siml_scaled - siml_scaled.min()) / (siml_scaled.max() - siml_scaled.min() + 1e-6)
+
+    simh_scaled_new = []
+    for sh in simh_scaled:
+        sh_scaled = 0.1 + 0.9 * (sh - sh.min()) / (sh.max() - sh.min() + 1e-6)
+        simh_scaled_new.append(sh_scaled)
+
+    return siml_scaled, simh_scaled_new
+
 
 def calculate_switch(switch, fluency_list, semantic_similarity, phon_similarity, norms,domain, alpha = np.arange(0, 1.1, 0.1), rise = np.arange(0, 1.25, 0.25), fall = np.arange(0, 1.25, 0.25)):
     '''
@@ -250,7 +358,7 @@ def run_model(data, model_type, switch_type, domain):
         switch_names, switch_vecs = calculate_switch(switch_type, fl_list, history_vars[0],   history_vars[4], norms, domain)
 
         #Execute Individual Model(s) and get result(s)
-        model_names, model_results = calculate_model(model_type,history_vars, switch_names, switch_vecs)
+        model_names, model_results = calculate_model(model_type,history_vars, switch_names, switch_vecs, labels, fl_list)
 
         #Create Model Output Results DataFrame
         for i, model in enumerate(model_names):
@@ -407,6 +515,7 @@ def agg_desc_stats(switch_results, model_results=None):
 
     return agg_df
  
+
 parser = argparse.ArgumentParser(description='Execute Semantic Foraging Code.')
 parser.add_argument('--data', type=str,  help='specifies path to fluency lists')
 parser.add_argument('--pipeline',type=str, help='specifies which part of pipeline (lexical, switches, models) to execute')
@@ -563,8 +672,8 @@ elif args.pipeline == 'models':
     print("Running Forager Models...")
     forager_results = run_model(data, args.model, args.switch, args.domain)
 
-    ind_stats = indiv_desc_stats(lexical_results, switch_results)
-    agg_stats = agg_desc_stats(switch_results, forager_results)
+    # ind_stats = indiv_desc_stats(lexical_results, switch_results)
+    # agg_stats = agg_desc_stats(switch_results, forager_results)
     with zipfile.ZipFile(oname, 'w', zipfile.ZIP_DEFLATED) as zipf:
         # Save the first DataFrame as a CSV file inside the zip
         with zipf.open('evaluation_results.csv', 'w') as csvf:
@@ -588,12 +697,12 @@ elif args.pipeline == 'models':
         # save model results
         with zipf.open('model_results.csv','w') as csvf:
             forager_results.to_csv(csvf, index=False) 
-        # save individual descriptive statistics
-        with zipf.open('individual_descriptive_stats.csv', 'w') as csvf:
-            ind_stats.to_csv(csvf, index=False)
-        # save aggregate descriptive statistics
-        with zipf.open('aggregate_descriptive_stats.csv', 'w') as csvf:
-            agg_stats.to_csv(csvf, index=False)
+        # # save individual descriptive statistics
+        # with zipf.open('individual_descriptive_stats.csv', 'w') as csvf:
+        #     ind_stats.to_csv(csvf, index=False)
+        # # save aggregate descriptive statistics
+        # with zipf.open('aggregate_descriptive_stats.csv', 'w') as csvf:
+        #     agg_stats.to_csv(csvf, index=False)
 
         print(f"File 'evaluation_results.csv' detailing the changes made to the dataset has been saved in '{oname}'")
         print(f"File 'processed_data.csv' containing the processed dataset used in the forager pipeline saved in '{oname}'")

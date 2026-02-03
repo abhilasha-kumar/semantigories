@@ -1,6 +1,10 @@
 # History files
 .Rhistory
 .Rapp.history
+**.DS_Store
+forager_semantigories/output/combined_occupations.csv
+forager_semantigories/data/lexical_data/
+forager_semantigories/output/
 
 # Session Data files
 .RData

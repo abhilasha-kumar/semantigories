@@ -61,6 +61,112 @@ class forage:
             ct += - np.log(numrat/denrat)
 
         return ct
+    
+    def model_levy(beta, freql, freqh, siml, simh, p_jump, alpha, labels, fluency_list):
+        '''
+        Lévy Foraging Model: mixture of static cue-based rule and Lévy jump rule.
+        Static probabilities are computed on a log scale for numerical stability.
+
+        Args: 
+            beta (tuple, size: 2): saliency parameter(s) encoding (beta_frequency, beta_semantic).
+            freql (list, size: L): frequency list containing frequency value of corresponding items.
+            freqh (list, size: L): frequency history list up to current point.
+            siml (list, size: L): similarity list containing similarity value of corresponding items.
+            simh (list, size: L): similarity history list up to current point.
+            p_jump (float): probability of jump (0–1).
+            alpha (float): Pareto/Lévy exponent (heavier tails when closer to 1).
+
+        Returns: 
+            ct (np.float): negative log-likelihood to be minimized in parameter fit.
+        '''
+        ct = 0
+        L = len(freql)
+
+        # Clip inputs
+        freql = np.clip(freql, 1e-3, None)
+        siml  = np.clip(siml, 1e-3, None)
+        
+        for k in range(L):
+            # --- static cue-based rule ---
+            if k == 0:
+                log_numrat = beta[0] * np.log(freql[k])
+                freqh_k = np.clip(np.array(freqh[k]), 1e-3, None)
+                log_denrat = np.log(np.sum(freqh_k ** beta[0]))
+            else:
+                log_numrat = beta[0] * np.log(freql[k]) + beta[1] * np.log(siml[k])
+                freqh_k = np.clip(np.array(freqh[k]), 1e-3, None)
+                simh_k  = np.clip(np.array(simh[k]), 1e-3, None)
+                
+                # log-sum-exp for denominator
+                log_values = beta[0]*np.log(freqh_k) + beta[1]*np.log(simh_k)
+                max_val = np.max(log_values)
+                log_denrat = max_val + np.log(np.sum(np.exp(log_values - max_val)))
+                
+            p_static = np.exp(log_numrat - log_denrat)
+            p_static = np.clip(p_static, 1e-12, 1.0)  # ensure no zero probability
+
+            # --- semantic Lévy jump ---
+            if k == 0:
+                p_jump_rule = 1.0 / len(freqh[k])
+            else:
+                distances = 1.0 - np.clip(np.array(simh[k]), 1e-6, None)
+                pareto_weights = distances ** (alpha - 1)
+                pareto_weights /= pareto_weights.sum()
+                observed_item_idx = labels.index(fluency_list[k])
+                p_jump_rule = pareto_weights[observed_item_idx]
+                p_jump_rule = np.clip(p_jump_rule, 1e-12, 1.0)
+
+            # --- Mixture ---
+            p_mix = (1 - p_jump) * p_static + p_jump * p_jump_rule
+            p_mix = np.clip(p_mix, 1e-12, 1.0)
+
+            ct += -np.log(p_mix)
+
+        return ct
+
+
+    def diagnose_levy_stepwise(beta, freql, freqh, siml, simh, p_jump, alpha):
+        """
+        Compute stepwise contributions of static and jump probabilities for a semantic Lévy model.
+        
+        Returns:
+            p_static_list: static probability for observed item at each step
+            p_jump_list: jump probability for observed item at each step
+            p_mix_list: mixture probability for observed item at each step
+        """
+        L = len(freql)
+        p_static_list = []
+        p_jump_list = []
+        p_mix_list = []
+
+        for k in range(L):
+            # --- static component ---
+            if k == 0:
+                numrat = pow(freql[k], beta[0])
+                denrat = sum(pow(freqh[k], beta[0]))
+            else:
+                numrat = pow(freql[k], beta[0]) * pow(siml[k], beta[1])
+                denrat = sum(pow(freqh[k], beta[0]) * pow(simh[k], beta[1]))
+            p_static = numrat / denrat
+            p_static_list.append(p_static)
+
+            # --- semantic jump ---
+            if k == 0:
+                p_jump_rule = 1.0 / len(freqh[k])
+            else:
+                distances = 1.0 - np.array(simh[k])
+                distances = np.clip(distances, 1e-6, None)
+                pareto_weights = distances ** (-(1 + alpha))
+                pareto_weights /= pareto_weights.sum()
+                p_jump_rule = pareto_weights[k]
+            p_jump_list.append(p_jump_rule)
+
+            # --- mixture ---
+            p_mix = (1 - p_jump) * p_static + p_jump * p_jump_rule
+            p_mix_list.append(p_mix)
+
+        return p_static_list, p_jump_list, p_mix_list
+
         
     def model_dynamic(beta, freql, freqh, siml, simh, switchvals):
         ''' 
@@ -237,6 +343,64 @@ class forage:
             nll_vec.append(- np.log(numrat/denrat))
 
         return ct, nll_vec
+    
+    def model_levy_report(beta, freql, freqh, siml, simh, p_jump, alpha, labels, fluency_list):
+        '''
+        Levy Model report function with log-scaled static probabilities.
+        
+        Args: 
+            beta (tuple, size: 2): saliency parameters (beta_frequency, beta_semantic)
+            freql (list of floats): frequency list for current items
+            freqh (list of arrays): frequency history for each item
+            siml (list of floats): similarity list for current items
+            simh (list of arrays): similarity history for each item
+            p_jump (float): jump probability
+            alpha (float): Pareto/Lévy exponent
+
+        Returns: 
+            ct (float): negative log-likelihood
+            nll_vec (list): negative log-likelihood per step (static component only)
+        '''
+        ct = 0
+        L = len(freql)
+        nll_vec = []
+
+        for k in range(L):
+            # --- log-scaled static cue-based rule ---
+            if k == 0:
+                log_numrat = beta[0] * np.log(freql[k] + 1e-8)
+                log_denrat = np.log(np.sum((np.array(freqh[k]) + 1e-8) ** beta[0]))
+            else:
+                log_numrat = beta[0] * np.log(freql[k] + 1e-8) + beta[1] * np.log(siml[k] + 1e-8)
+                log_denrat = np.log(np.sum((np.array(freqh[k]) + 1e-8) ** beta[0] *
+                                        (np.array(simh[k]) + 1e-8) ** beta[1]))
+
+            p_static = np.exp(log_numrat - log_denrat)
+
+            # --- semantic Lévy jump ---
+            if k == 0:
+                p_jump_rule = 1.0 / len(freqh[k])
+            else:
+                distances = 1.0 - np.array(simh[k])
+                distances = np.clip(distances, 1e-6, None)
+                pareto_weights = distances ** (alpha-1)
+                pareto_weights /= pareto_weights.sum()
+                # find index of the actual observed item in simh[k]
+                # assuming freql[k] corresponds to the observed item
+                observed_item_idx = labels.index(fluency_list[k])
+                p_jump_rule = pareto_weights[observed_item_idx]
+
+            # --- Mixture ---
+            p_mix = (1 - p_jump) * p_static + p_jump * p_jump_rule
+
+            # Accumulate negative log-likelihood
+            ct += -np.log(p_mix + 1e-12)
+            # Stepwise nll for static component (log-scaled)
+            nll_vec.append(- (log_numrat - log_denrat))
+
+        return ct, nll_vec
+
+
         
     def model_dynamic_report(beta, freql, freqh, siml, simh, switchvals):
         ''' 
