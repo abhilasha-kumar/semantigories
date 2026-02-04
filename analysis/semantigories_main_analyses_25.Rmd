@@ -385,6 +385,62 @@ ggsave("plots/lexical_fluency.pdf",lexical_fluency_plot, width = 7, height = 3)
 
 # COVERAGE
 
+## Are there domain-level differences in coverage?
+
+```{r}
+
+all_coverage_domain = all_coverage %>% 
+  group_by(domain, Subject) %>% mutate(item = row_number()) %>%
+  ungroup() %>% filter(item != 1)
+
+domain_coverage_model = lmer(data = all_coverage_domain , 
+                             distance_to_first_item ~ domain + (1|Subject) )
+summary(domain_coverage_model)
+car::Anova(domain_coverage_model)
+
+emm_domain <- emmeans(domain_coverage_model, ~ domain)
+
+pairwise_domain <- pairs(emm_domain, adjust = "tukey")  # strong control of FWER
+summary(pairwise_domain, infer = TRUE)
+
+```
+
+### plot
+
+```{r}
+emm_df <- as.data.frame(emm_domain)
+
+coverage_domain_plot = ggplot(all_coverage_domain, aes(x = domain, 
+                                y = distance_to_first_item,
+                                fill = domain, group = domain)) +
+  geom_violin(alpha = .25, width = .9, trim = FALSE) +
+  geom_boxplot(width = .15, outlier.shape = NA, alpha = .5) +
+  geom_point(data = emm_df,
+             aes(y = emmean),
+             size = 2, color = "blue") +
+  labs(x = "",
+       y = "Distance to First Item",
+       title = "") +
+  theme_few()+
+    scale_color_paletteer_d("rcartocolor::Temps") +
+  scale_fill_paletteer_d("rcartocolor::Temps")+ theme(legend.position = "none")
+
+ggsave("plots/coverage_domain.pdf",coverage_domain_plot, width = 6, height = 3)  
+```
+
+## How often do people return to first item? (not in paper)
+
+```{r}
+all_coverage_domain %>%
+  group_by(domain) %>%
+  summarise(
+    total_revisits = sum(distance_to_first_item == 0),
+    total_items = n(),
+    percent_revisit = 100 * total_revisits / total_items
+  )
+```
+
+
 ## Does higher coverage relate to fluency?
 ```{r}
 participant_summary <- all_coverage %>%
@@ -427,7 +483,7 @@ ggplot(participant_summary, aes(x = mean_distance_to_first, y = fluency_score, c
 ggsave("plots/coverage_main.pdf", width = 4, height = 4)
 ```
 
-## Is coverage related to lexical source use?
+## Is coverage related to lexical source use? (not in paper)
 
 ```{r}
 all_coverage_lexical_fl = all_items %>% left_join(participant_summary) %>%
@@ -1370,6 +1426,8 @@ ggplot(aes(x = model_type, y = prop, fill = combo)) +
   theme_minimal(base_size = 12)
 
 ```
+
+# OLDER OR UNUSED CODE
 
 # INDIVIDUAL CONSISTENCY ANALYSES
 ```{r}
