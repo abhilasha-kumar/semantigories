@@ -387,13 +387,15 @@ ggsave("plots/lexical_fluency.pdf",lexical_fluency_plot, width = 7, height = 3)
 
 ## Are there domain-level differences in coverage?
 
+### average distance
+
 ```{r}
 
 all_coverage_domain = all_coverage %>% 
   group_by(domain, Subject) %>% mutate(item = row_number()) %>%
   ungroup() %>% filter(item != 1)
 
-domain_coverage_model = lmer(data = all_coverage_domain , 
+domain_coverage_model_average = lmer(data = all_coverage_domain , 
                              distance_to_first_item ~ domain + (1|Subject) )
 summary(domain_coverage_model)
 car::Anova(domain_coverage_model)
@@ -402,29 +404,49 @@ emm_domain <- emmeans(domain_coverage_model, ~ domain)
 
 pairwise_domain <- pairs(emm_domain, adjust = "tukey")  # strong control of FWER
 summary(pairwise_domain, infer = TRUE)
+emm_df <- as.data.frame(emm_domain)
 
 ```
+
+### max distance
+
+```{r}
+participant_max <- all_coverage_domain %>%
+  group_by(Subject, domain) %>%
+  summarise(max_distance = max(distance_to_first_item), .groups = "drop")
+
+max_model <- lm(max_distance ~ domain, data = participant_max)
+summary(max_model)
+emmeans(max_model, pairwise ~ domain)
+
+# EMMs for max model
+emm_domain_max <- emmeans(max_model, ~ domain)
+emm_max_df <- as.data.frame(emm_domain_max)
+
+
+```
+
 
 ### plot
 
 ```{r}
-emm_df <- as.data.frame(emm_domain)
 
-coverage_domain_plot = ggplot(all_coverage_domain, aes(x = domain, 
-                                y = distance_to_first_item,
-                                fill = domain, group = domain)) +
-  geom_violin(alpha = .25, width = .9, trim = FALSE) +
-  geom_boxplot(width = .15, outlier.shape = NA, alpha = .5) +
-  geom_point(data = emm_df,
-             aes(y = emmean),
-             size = 2, color = "blue") +
-  labs(x = "",
-       y = "Distance to First Item",
-       title = "") +
-  theme_few()+
-    scale_color_paletteer_d("rcartocolor::Temps") +
-  scale_fill_paletteer_d("rcartocolor::Temps")+ theme(legend.position = "none")
+coverage_domain_plot =  all_coverage_domain %>%
+  filter(distance_to_first_item != 0) %>%
+  ggplot(aes(x = domain, y = distance_to_first_item, fill = domain, group = domain)) +
+  geom_violin(alpha = 0.25, width = 0.9, trim = FALSE) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, alpha = 0.5) +
+  # EMM from average-distance model
+  geom_point(data = emm_df, aes(y = emmean), size = 2, color = "blue") +
+  # EMM from max-distance model
+  geom_point(data = emm_max_df, aes(y = emmean), size = 2, color = "red") +
+  labs(x = "", y = "Distance to First Item") +
+  theme_few() +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+  scale_fill_paletteer_d("rcartocolor::Temps") +
+  theme(legend.position = "none")
 
+coverage_domain_plot
 ggsave("plots/coverage_domain.pdf",coverage_domain_plot, width = 6, height = 3)  
 ```
 
@@ -575,6 +597,23 @@ ggplot(aes(x = value_group, y = slope, color = domain, group = domain)) +
 
 ggsave("plots/coverage_lexical.pdf", width = 8, height = 4)
 ```
+
+### python plot lists
+
+```{r}
+library(dplyr)
+library(glue)
+
+View(participant_summary %>% filter(domain == "Excuses" & first_item == "traffic"))
+
+words <- all_coverage %>%
+  filter(Subject == "91f68ea9-3d6c-4b81-b75f-b61661ff4b7d") %>%
+  pull(word)
+
+# Print as Python-style list
+cat(glue("[{paste0('\"', words, '\"', collapse=', ')}]"))
+```
+
 
 ### coverage ID plot
 
@@ -1094,6 +1133,30 @@ ggplot(dynamic_correlations_ci, aes(x = cue, y = r, color = level, group = level
 
 ```
 
+### sem-phon correlation
+
+```{r}
+library(tidyr)
+library(dplyr)
+
+wide <- cluster_switch_maindata %>%
+  select(Subject, domain, Fluency_Item, item, Switch_Value, level, cue, behavior) %>%
+  pivot_wider(names_from = cue, values_from = behavior)
+
+wide %>%
+  group_by(domain, Switch_Value) %>%
+  summarize(mean_phon = mean(Phonological_Similarity))
+
+model <- lmer(
+  Phonological_Similarity ~
+    Semantic_Similarity * Switch_Value * domain +
+    (1|Subject),
+  data = wide
+)
+car::Anova(model)
+
+```
+
 
 ## levy models
 
@@ -1428,6 +1491,50 @@ ggplot(aes(x = model_type, y = prop, fill = combo)) +
 ```
 
 # OLDER OR UNUSED CODE
+
+# used words
+
+```{r}
+
+domains <- c('animals', 'occupations', 'classroom', 'burning_home', 'excuses', 'beach')
+
+normalize_domain <- function(x) {
+  x %>%
+    str_to_lower() %>%
+    str_replace_all(" ", "_")
+}
+
+walk(domains, function(dom) {
+  words <- all_lexical %>%
+    mutate(domain_clean = normalize_domain(domain)) %>%
+    filter(domain_clean == dom) %>%
+    count(Fluency_Item, name = "n") %>%   
+    filter(n >= 2) %>%
+    pull(Fluency_Item) %>% unique()
+
+  if (length(words) == 0) {
+    warning(dom, ": NO WORDS FOUND ≥ 2 occurrences")
+    return(NULL)
+  }
+
+  if (length(words) == 0) {
+    warning(dom, ": NO WORDS FOUND — check label mismatch")
+    return(NULL)
+  }
+
+  dir_path <- file.path("../forager_semantigories/data", "lexical_data", dom)
+  dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
+
+  out_path <- file.path(dir_path, paste0(dom, "_used_words.txt"))
+
+  write.table(words, out_path, row.names = FALSE, col.names = FALSE, quote = FALSE)
+
+  message(dom, ": wrote ", length(words), " words")
+})
+
+
+```
+
 
 # INDIVIDUAL CONSISTENCY ANALYSES
 ```{r}
