@@ -73,5 +73,5 @@ if __name__ == "__main__":
     combined_df = pd.concat(all_results, ignore_index=True)
 
     # Save to CSV
-    combined_df.to_csv("output/coverage_all_domains.csv", index=False)
+    combined_df.to_csv("../analysis/coverage_all_domains.csv", index=False)
     print("Saved combined distances to output/coverage_all_domains.csv")
