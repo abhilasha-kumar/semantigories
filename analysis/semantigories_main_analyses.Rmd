@@ -99,6 +99,8 @@ forager_main = "../forager_semantigories/output"
 all_lexical <- read_forager_results(forager_main,"lexical_results.csv") %>%
   apply_domain_metadata()
 
+valid_game_ids = game_ids %>% filter(Subject %in% all_lexical$Subject)
+
 all_items <- all_lexical %>%
   group_by(cattype, domain, Subject) %>%
   mutate(is_first = row_number() == 1) %>%
@@ -922,8 +924,10 @@ param_plot
 # DEMOGRAPHICS
 ```{r}
 # set up df, only incl modeled ids
-games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%rename("gameId"="id")%>%select(gameId,userId)
-demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%left_join(games)%>%filter(gameId %in% fluency_wide$gameId)
+all_games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%
+  rename("gameId"="id")%>%select(gameId,userId)
+demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%
+  left_join(all_games)%>%filter(gameId %in% game_ids$gameId)
 
 
 # clean df
