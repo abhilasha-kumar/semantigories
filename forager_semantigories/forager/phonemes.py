@@ -99,9 +99,4 @@ def process_words_to_phoneme_pairs(input_txt_file, output_csv_label):
     return output_file
 
 # Example 
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Animals_fluency.txt", "animals")
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Occupations_fluency.txt", "occupations")
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Beach_fluency.txt", "beach")
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Classroom_fluency.txt", "classroom")
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Excuses_fluency.txt", "excuses")
-process_words_to_phoneme_pairs("C:/Users/c.hambric/OneDrive - Bowdoin College\Documents/semantigories_cogsci/forager_semantigories/data/fluency_lists/semantigories_Burning_Home_fluency.txt", "burning_home")
+process_words_to_phoneme_pairs("data/fluency_lists/semantigories_Animals_fluency.txt", "animals")

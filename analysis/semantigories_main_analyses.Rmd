@@ -164,7 +164,7 @@ fluency_plot <- lexical_analysis_data %>%
 
 fluency_plot
 
-ggsave("plots/fluency_score.pdf", fluency_plot, , width = 4, height = 3)
+#ggsave("plots/fluency_score.pdf", fluency_plot, , width = 4, height = 3)
 
 ```
 
@@ -218,7 +218,7 @@ lexical_raw_plot <- lexical_analysis_data %>%
         legend.position = "none")  # Rotate x-axis labels
 
 lexical_raw_plot
-ggsave("plots/lexical_raw_plot.pdf", lexical_raw_plot, , width = 6, height = 3)
+#ggsave("plots/lexical_raw_plot.pdf", lexical_raw_plot, , width = 6, height = 3)
 ```
 
 ## Does lexical use change over time?
@@ -286,7 +286,7 @@ ggplot(aes(x = itempos,y = emmean,color = domain,fill = domain)) +
 
 lexical_time_plot
 
-ggsave("plots/lexical_time.pdf",lexical_time_plot, width = 8, height = 2.5)
+#ggsave("plots/lexical_time.pdf",lexical_time_plot, width = 8, height = 2.5)
 ```
 
 
@@ -311,7 +311,7 @@ model_fit_table <- lexical_models %>%
   unnest(glance) %>%
   select(domain, cue,r.squared,adj.r.squared,AIC,BIC)
 
-# Optional: merge into one table
+# merge into one table
 full_stats_table <- coef_table %>%
   left_join(model_fit_table, by = c("domain", "cue")) %>%
   group_by(domain) %>%
@@ -360,7 +360,7 @@ ggplot(aes(x = value, y = fit, color = domain)) +
 
 lexical_fluency_plot
 
-ggsave("plots/lexical_fluency.pdf",lexical_fluency_plot, width = 7, height = 3)
+#ggsave("plots/lexical_fluency.pdf",lexical_fluency_plot, width = 7, height = 3)
 ```
 
 # COVERAGE
@@ -420,7 +420,7 @@ coverage_domain_plot =  all_coverage_domain %>%
   theme(legend.position = "none")
 
 coverage_domain_plot
-ggsave("plots/coverage_domain.pdf",coverage_domain_plot, width = 6, height = 3)  
+#ggsave("plots/coverage_domain.pdf",coverage_domain_plot, width = 6, height = 3)  
 ```
 
 ## How often do people return to first item? (not in paper)
@@ -434,7 +434,6 @@ all_coverage_domain %>%
     percent_revisit = 100 * total_revisits / total_items
   )
 ```
-
 
 ## Does higher coverage relate to fluency?
 ```{r}
@@ -475,196 +474,9 @@ ggplot(participant_summary, aes(x = mean_distance_to_first, y = fluency_score, c
     title = ""
   )
 
-ggsave("plots/coverage_main.pdf", width = 4, height = 4)
+#ggsave("plots/coverage_main.pdf", width = 4, height = 4)
 ```
 
-## Is coverage related to lexical source use? (not in paper)
-
-```{r}
-all_coverage_lexical_fl = all_items %>% left_join(participant_summary) %>%
-  pivot_longer(names_to = "cue", cols = Semantic_Similarity_mean:Phonological_Similarity_mean)
-
-# Step 1: Standardize within each domain × cue
-all_coverage_lexical_fl_std <- all_coverage_lexical_fl %>%
-  group_by(domain, cue) %>%
-  mutate(
-    fluency_z = scale(fluency_score)[,1],
-    mean_distance_to_first_z = scale(mean_distance_to_first)[,1],
-    value_z = scale(value)[,1],
-    value_group = ifelse(value >= median(value), "High", "Low"),
-    cue = as.factor(cue)) %>%
-  ungroup()
-  
-
-# Step 2: Fit nested standardized models
-all_coverage_lexical_fl_model_std <- all_coverage_lexical_fl_std %>%
-  group_by(domain, cue) %>%
-  nest() %>%
-  mutate(model = map(data, ~ lm(fluency_z ~ mean_distance_to_first_z * value_z, data = .x)))
-
-model_patterns <- all_coverage_lexical_fl_model_std %>%
-  mutate(tidy = map(model, broom::tidy)) %>%
-  select(domain, cue, tidy) %>%
-  unnest(tidy)
-
-model_patterns %>%
-  filter(term == "mean_distance_to_first_z:value_z") %>%
-  select(domain, cue, estimate, p.value) %>%
-  arrange(cue,desc(estimate))
-
-interaction_signif <- model_patterns %>%
-  filter(term == "mean_distance_to_first_z:value_z") %>%
-  mutate(sig_slope_change = p.value < 0.05) %>%
-  select(domain, cue, sig_slope_change)
-```
-### plot
-```{r}
-slope_summary_std <- all_coverage_lexical_fl_model_std %>%
-  mutate(slopes = map2(model, data, ~{
-    m <- .x
-    df <- .y
-    val_quant <- quantile(df$value_z, probs = c(0.25, 0.75), na.rm = TRUE)
-    # slope at Low / High value
-    slope <- coef(m)["mean_distance_to_first_z"] + 
-      coef(m)["mean_distance_to_first_z:value_z"] * val_quant
-    # approximate SE via Delta method
-    SE <- sqrt(
-      vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z"] +
-        (val_quant^2) * vcov(m)["mean_distance_to_first_z:value_z",
-                                "mean_distance_to_first_z:value_z"] +
-      2*val_quant*vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z:value_z"]
-    )
-    tibble(
-      value_group = c("Low", "High"),
-      slope = slope,
-      SE = SE
-    )
-  })) %>%
-  select(domain, cue, slopes) %>%
-  unnest(slopes)%>%
-  mutate(value_group = fct_relevel(value_group, "Low","High")) %>%
-  left_join(interaction_signif, by = c("domain","cue"))
-
-slope_summary_std %>%
-  mutate(cue = as.factor(cue),
-         cue = fct_recode(cue, semantic = "Semantic_Similarity_mean",
-                          phonological = "Phonological_Similarity_mean",
-                          frequency = "Frequency_Value_mean"),
-           cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
-ggplot(aes(x = value_group, y = slope, color = domain, group = domain)) +
-  geom_point(size = 3, position = position_dodge(width = 0.3)) +
-  geom_line(position = position_dodge(width = 0.3), aes(linetype = sig_slope_change)) +
-  geom_errorbar(aes(ymin = slope - 1.96*SE, ymax = slope + 1.96*SE),
-                width = 0.2, position = position_dodge(width = 0.3), size=0.2) +
-  #geom_hline(yintercept = 0, linetype = "dashed") +
-  facet_wrap(~ cue) +
-  scale_color_paletteer_d("rcartocolor::Temps") +
-    scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
-  labs(
-    y = "Slope of distance to first item\npredicting fluency score (SD units)",
-    color = "Domain",
-    x = "lexical value"
-  ) +
-  theme_few(base_size = 14)+
-  theme(legend.position = "none")
-
-ggsave("plots/coverage_lexical.pdf", width = 8, height = 4)
-```
-
-### coverage ID plot (not in paper)
-
-```{r}
-top_first_items <- all_coverage %>%
-  group_by(domain, Subject) %>%
-  slice(which.min(distance_to_first_item)) %>%   # first item per participant
-  ungroup() %>%
-  count(domain, word, name = "n_subjects") %>%
-  group_by(domain) %>%
-  slice_max(n_subjects, n = 3, with_ties = FALSE) %>%
-  ungroup() %>%
-  rename(first_item = word)
-
-eligible_ids <- participant_summary %>%
-  inner_join(top_first_items, by = c("domain", "first_item"))
-
-first_item_map <- eligible_ids %>%
-  group_by(domain) %>%
-  arrange(desc(fluency_score), first_item) %>%
-  distinct(first_item) %>%
-  mutate(facet_label = paste0("first_", row_number())) %>%
-  select(domain, first_item, facet_label)
-
-set.seed(123)
-
-selected_ids <- eligible_ids %>%
-  group_by(domain, first_item) %>%
-  dplyr::summarize(
-    high_ID = sample(Subject[fluency_score == max(fluency_score)], 1),
-    low_ID  = sample(Subject[fluency_score == min(fluency_score)], 1),
-    .groups = "drop"
-  ) %>%
-  pivot_longer(cols = c(high_ID, low_ID),
-               names_to = "performance_group",
-               values_to = "Subject") %>%
-  mutate(performance_group = factor(performance_group,
-                                    levels = c("high_ID", "low_ID"),
-                                    labels = c("High fluency", "Low fluency")))
-
-first_item_plot_data <- all_coverage %>%
-  inner_join(selected_ids, by = c("Subject", "domain")) %>%
-  filter(distance_to_first_item != 0) %>%
-  left_join(participant_summary %>% select(Subject, fluency_score), by = c("Subject")) %>%
-  left_join(first_item_map, by = c("domain", "first_item"))
-
-first_word_labels <- first_item_plot_data %>%
-  group_by(domain, facet_label) %>%
-  dplyr::summarize(
-    label = paste("first item:", first(first_item)),      # actual first word
-    x = 1.5,                        # midpoint between two violins: High=1, Low=2
-    y = max(distance_to_first_item, na.rm = TRUE) + 0.05, # slightly above max
-    .groups = "drop"
-  )
-
-chosen_domain = "Animals"
-first_item_plot_data %>%
-  filter(domain == chosen_domain) %>%
-ggplot(aes(x = performance_group, y = distance_to_first_item)) +
-  geom_violin(fill = "lightblue", alpha = 0.4) +
-  geom_jitter(aes(color = fluency_score), width = 0.15, size = 2) +
-  ggrepel::geom_text_repel(aes(label = word), size = 3, max.overlaps = 30, show.legend = FALSE) +
-  facet_grid(domain ~ facet_label, scales = "free_x", switch = "x") +
-  scale_color_viridis_c(option = "plasma") +
-  theme_minimal() +
-  geom_label(
-      data = first_word_labels %>%
-        filter(domain == chosen_domain),
-      aes(x = x, y = 1.3, label = label),
-      inherit.aes = FALSE,
-      size = 4,
-      fontface = "bold",
-      fill = "white",      # background color
-      color = "black",     # border color
-      label.size = 0.5,    # border thickness
-      alpha = 0.8          # transparency
-) +
-  labs(
-    x = "",
-    y = "Distance from first item",
-    title = "Participant fluency outcomes as a function of distance to first items",
-    subtitle = "High (left) vs Low (right) fluency participants",
-    color = "Fluency Score"
-  ) +
-  theme(
-    axis.text.x = element_blank(),
-    axis.ticks.x = element_blank(),
-    strip.text.x = element_blank(),
-    strip.text.y = element_blank(),
-    panel.grid.major.x = element_blank(),
-    legend.position = "none"
-  )
-
-ggsave("plots/coverage_example.pdf", width = 10, height = 6)
-```
 
 # MODELS
 
@@ -706,7 +518,7 @@ all_models <- read_forager_results(model_main, "model_results.csv")%>%
 all_models %>% select(domain, Subject) %>% distinct() %>% group_by(domain) %>% count()
 
 ## NOTE: For animals, Subject 5d281037-0c02-4892-9fe9-52ebe0d6486d
-## was not processed, was giving out errors for some reason
+## was not processed for modeling, was giving out errors
 ```
 ## model comparison 
 
@@ -757,7 +569,7 @@ best_percents %>%
     legend.position = "bottom"
   )
 
-ggsave("plots/model_overall.pdf", width = 6, height = 5)
+#ggsave("plots/model_overall.pdf", width = 6, height = 5)
 
 ```
 
@@ -850,7 +662,7 @@ ranked_models %>%
     axis.text.x = element_text(angle = 45, hjust = 1),
     panel.spacing = unit(1, "lines")
   )
-ggsave("plots/model_evidence.pdf", width = 10, height = 5)
+#ggsave("plots/model_evidence.pdf", width = 10, height = 5)
 ```
 
 ## foraging models
@@ -1388,4 +1200,192 @@ results <- pmap_dfr(pairs, ~ perm_test(perm_fluency, ..1, ..2, n_perm = 1000))
 print(results)
 
 # p value < .001 for all possible pairs, an indv's score in another domain much stronger predictor than random
+```
+
+## Is coverage related to lexical source use? (not in paper)
+
+```{r}
+all_coverage_lexical_fl = all_items %>% left_join(participant_summary) %>%
+  pivot_longer(names_to = "cue", cols = Semantic_Similarity_mean:Phonological_Similarity_mean)
+
+# Step 1: Standardize within each domain × cue
+all_coverage_lexical_fl_std <- all_coverage_lexical_fl %>%
+  group_by(domain, cue) %>%
+  mutate(
+    fluency_z = scale(fluency_score)[,1],
+    mean_distance_to_first_z = scale(mean_distance_to_first)[,1],
+    value_z = scale(value)[,1],
+    value_group = ifelse(value >= median(value), "High", "Low"),
+    cue = as.factor(cue)) %>%
+  ungroup()
+  
+
+# Step 2: Fit nested standardized models
+all_coverage_lexical_fl_model_std <- all_coverage_lexical_fl_std %>%
+  group_by(domain, cue) %>%
+  nest() %>%
+  mutate(model = map(data, ~ lm(fluency_z ~ mean_distance_to_first_z * value_z, data = .x)))
+
+model_patterns <- all_coverage_lexical_fl_model_std %>%
+  mutate(tidy = map(model, broom::tidy)) %>%
+  select(domain, cue, tidy) %>%
+  unnest(tidy)
+
+model_patterns %>%
+  filter(term == "mean_distance_to_first_z:value_z") %>%
+  select(domain, cue, estimate, p.value) %>%
+  arrange(cue,desc(estimate))
+
+interaction_signif <- model_patterns %>%
+  filter(term == "mean_distance_to_first_z:value_z") %>%
+  mutate(sig_slope_change = p.value < 0.05) %>%
+  select(domain, cue, sig_slope_change)
+```
+### plot
+```{r}
+slope_summary_std <- all_coverage_lexical_fl_model_std %>%
+  mutate(slopes = map2(model, data, ~{
+    m <- .x
+    df <- .y
+    val_quant <- quantile(df$value_z, probs = c(0.25, 0.75), na.rm = TRUE)
+    # slope at Low / High value
+    slope <- coef(m)["mean_distance_to_first_z"] + 
+      coef(m)["mean_distance_to_first_z:value_z"] * val_quant
+    # approximate SE via Delta method
+    SE <- sqrt(
+      vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z"] +
+        (val_quant^2) * vcov(m)["mean_distance_to_first_z:value_z",
+                                "mean_distance_to_first_z:value_z"] +
+      2*val_quant*vcov(m)["mean_distance_to_first_z","mean_distance_to_first_z:value_z"]
+    )
+    tibble(
+      value_group = c("Low", "High"),
+      slope = slope,
+      SE = SE
+    )
+  })) %>%
+  select(domain, cue, slopes) %>%
+  unnest(slopes)%>%
+  mutate(value_group = fct_relevel(value_group, "Low","High")) %>%
+  left_join(interaction_signif, by = c("domain","cue"))
+
+slope_summary_std %>%
+  mutate(cue = as.factor(cue),
+         cue = fct_recode(cue, semantic = "Semantic_Similarity_mean",
+                          phonological = "Phonological_Similarity_mean",
+                          frequency = "Frequency_Value_mean"),
+           cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
+ggplot(aes(x = value_group, y = slope, color = domain, group = domain)) +
+  geom_point(size = 3, position = position_dodge(width = 0.3)) +
+  geom_line(position = position_dodge(width = 0.3), aes(linetype = sig_slope_change)) +
+  geom_errorbar(aes(ymin = slope - 1.96*SE, ymax = slope + 1.96*SE),
+                width = 0.2, position = position_dodge(width = 0.3), size=0.2) +
+  #geom_hline(yintercept = 0, linetype = "dashed") +
+  facet_wrap(~ cue) +
+  scale_color_paletteer_d("rcartocolor::Temps") +
+    scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
+  labs(
+    y = "Slope of distance to first item\npredicting fluency score (SD units)",
+    color = "Domain",
+    x = "lexical value"
+  ) +
+  theme_few(base_size = 14)+
+  theme(legend.position = "none")
+
+ggsave("plots/coverage_lexical.pdf", width = 8, height = 4)
+```
+
+### coverage ID plot (not in paper)
+
+```{r}
+top_first_items <- all_coverage %>%
+  group_by(domain, Subject) %>%
+  slice(which.min(distance_to_first_item)) %>%   # first item per participant
+  ungroup() %>%
+  count(domain, word, name = "n_subjects") %>%
+  group_by(domain) %>%
+  slice_max(n_subjects, n = 3, with_ties = FALSE) %>%
+  ungroup() %>%
+  rename(first_item = word)
+
+eligible_ids <- participant_summary %>%
+  inner_join(top_first_items, by = c("domain", "first_item"))
+
+first_item_map <- eligible_ids %>%
+  group_by(domain) %>%
+  arrange(desc(fluency_score), first_item) %>%
+  distinct(first_item) %>%
+  mutate(facet_label = paste0("first_", row_number())) %>%
+  select(domain, first_item, facet_label)
+
+set.seed(123)
+
+selected_ids <- eligible_ids %>%
+  group_by(domain, first_item) %>%
+  dplyr::summarize(
+    high_ID = sample(Subject[fluency_score == max(fluency_score)], 1),
+    low_ID  = sample(Subject[fluency_score == min(fluency_score)], 1),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(cols = c(high_ID, low_ID),
+               names_to = "performance_group",
+               values_to = "Subject") %>%
+  mutate(performance_group = factor(performance_group,
+                                    levels = c("high_ID", "low_ID"),
+                                    labels = c("High fluency", "Low fluency")))
+
+first_item_plot_data <- all_coverage %>%
+  inner_join(selected_ids, by = c("Subject", "domain")) %>%
+  filter(distance_to_first_item != 0) %>%
+  left_join(participant_summary %>% select(Subject, fluency_score), by = c("Subject")) %>%
+  left_join(first_item_map, by = c("domain", "first_item"))
+
+first_word_labels <- first_item_plot_data %>%
+  group_by(domain, facet_label) %>%
+  dplyr::summarize(
+    label = paste("first item:", first(first_item)),      # actual first word
+    x = 1.5,                        # midpoint between two violins: High=1, Low=2
+    y = max(distance_to_first_item, na.rm = TRUE) + 0.05, # slightly above max
+    .groups = "drop"
+  )
+
+chosen_domain = "Animals"
+first_item_plot_data %>%
+  filter(domain == chosen_domain) %>%
+ggplot(aes(x = performance_group, y = distance_to_first_item)) +
+  geom_violin(fill = "lightblue", alpha = 0.4) +
+  geom_jitter(aes(color = fluency_score), width = 0.15, size = 2) +
+  ggrepel::geom_text_repel(aes(label = word), size = 3, max.overlaps = 30, show.legend = FALSE) +
+  facet_grid(domain ~ facet_label, scales = "free_x", switch = "x") +
+  scale_color_viridis_c(option = "plasma") +
+  theme_minimal() +
+  geom_label(
+      data = first_word_labels %>%
+        filter(domain == chosen_domain),
+      aes(x = x, y = 1.3, label = label),
+      inherit.aes = FALSE,
+      size = 4,
+      fontface = "bold",
+      fill = "white",      # background color
+      color = "black",     # border color
+      label.size = 0.5,    # border thickness
+      alpha = 0.8          # transparency
+) +
+  labs(
+    x = "",
+    y = "Distance from first item",
+    title = "Participant fluency outcomes as a function of distance to first items",
+    subtitle = "High (left) vs Low (right) fluency participants",
+    color = "Fluency Score"
+  ) +
+  theme(
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    strip.text.x = element_blank(),
+    strip.text.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    legend.position = "none"
+  )
+
+ggsave("plots/coverage_example.pdf", width = 10, height = 6)
 ```
