@@ -1107,170 +1107,6 @@ param_plot <- param_plot_data %>%
 param_plot
 ```
 
-# OLDER OR UNUSED CODE
-
-### python plot lists
-
-```{r}
-library(dplyr)
-library(glue)
-
-View(participant_summary %>% filter(domain == "Excuses" & first_item == "traffic"))
-
-words <- all_coverage %>%
-  filter(Subject == "91f68ea9-3d6c-4b81-b75f-b61661ff4b7d") %>%
-  pull(word)
-
-# Print as Python-style list
-cat(glue("[{paste0('\"', words, '\"', collapse=', ')}]"))
-```
-
-
-```{r}
-## load occupations (REMOVE ONCE HPC DONE)
-
-library(data.table)
-
-csvpath <- "/Volumes/a.kumar/all_levy/forager_semantigories/checkpoints"
-
-combined_dt <- rbindlist(
-  lapply(
-    list.files(csvpath, pattern = "_occupations\\.csv$", full.names = TRUE),
-    fread
-  ),
-  use.names = TRUE,
-  fill = TRUE
-)
-
-fwrite(combined_dt, "../forager_semantigories/output/combined_occupations.csv")
-
-## later reading
-
-combined_dt <- fread("../forager_semantigories/output/combined_animals_occupations.csv")
-
-```
-
-# used words
-
-```{r}
-
-domains <- c('animals', 'occupations', 'classroom', 'burning_home', 'excuses', 'beach')
-
-normalize_domain <- function(x) {
-  x %>%
-    str_to_lower() %>%
-    str_replace_all(" ", "_")
-}
-
-walk(domains, function(dom) {
-  words <- all_lexical %>%
-    mutate(domain_clean = normalize_domain(domain)) %>%
-    filter(domain_clean == dom) %>%
-    count(Fluency_Item, name = "n") %>%   
-    filter(n >= 2) %>%
-    pull(Fluency_Item) %>% unique()
-
-  if (length(words) == 0) {
-    warning(dom, ": NO WORDS FOUND ≥ 2 occurrences")
-    return(NULL)
-  }
-
-  if (length(words) == 0) {
-    warning(dom, ": NO WORDS FOUND — check label mismatch")
-    return(NULL)
-  }
-
-  dir_path <- file.path("../forager_semantigories/data", "lexical_data", dom)
-  dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
-
-  out_path <- file.path(dir_path, paste0(dom, "_used_words.txt"))
-
-  write.table(words, out_path, row.names = FALSE, col.names = FALSE, quote = FALSE)
-
-  message(dom, ": wrote ", length(words), " words")
-})
-
-
-```
-
-
-# INDIVIDUAL CONSISTENCY ANALYSES
-```{r}
-# consistency of fluency scores within the individual
-# set up df
-fluency_wide <- all_items %>% left_join(game_ids)%>%
-  tidyr::pivot_wider(
-    id_cols = gameId,
-    names_from = domain,
-    values_from = fluency_score) 
-  
-# ICC - reliability of one domain score as a measure of overall fluency within an individual
-library(irr) 
-icc_result <- icc(
-  fluency_wide %>% select(-gameId),  
-  model = "twoway",
-  type = "consistency",
-  unit = "single")
-print(icc_result)
-# ICC = 0.545, p<.001 - high within individual consistency
-
-  
-# Permutation analysis- Does fluency score from another domain (from same indv) predict fluency score better than another participant's (ie compared to random chance)
-
-domains <- c("Animals","Occupations","Beach","Classroom","Excuses","Burning Home")
-
-# Quick check of domains 
-perm_fluency <- all_items %>% left_join(game_ids)
-
-perm_test <- function(df, d1, d2, n_perm = 5000) {
-  if (!(d1 %in% df$domain) || !(d2 %in% df$domain)) {
-    return(tibble(d1 = d1, d2 = d2,
-                  observed_r = NA_real_,
-                  p_value = NA_real_,
-                  note = "domain missing in data"))}
-
-  sub1 <- df %>% filter(domain == d1) %>% select(gameId, fluency_score)
-  sub2 <- df %>% filter(domain == d2) %>% select(gameId, fluency_score)
-
-  # align by gameIds
-  common_ids <- intersect(sub1$gameId, sub2$gameId)
-  sub1 <- sub1 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
-  sub2 <- sub2 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
-
-  x <- sub1$fluency_score
-  y <- sub2$fluency_score
-
-  # drop NAs
-  ok <- is.finite(x) & is.finite(y)
-  x <- x[ok]; y <- y[ok]
-
-  if (length(x) < 3) {
-    return(tibble(d1 = d1, d2 = d2,
-                  observed_r = NA_real_,
-                  p_value = NA_real_,
-                  note = "insufficient paired values"))}
-
-  obs <- cor(x, y)
-
-  set.seed(123)
-  perm_dist <- replicate(n_perm, cor(x, sample(y)))
-
-  tibble(
-    d1 = d1, d2 = d2,
-    observed_r = obs,
-    p_value = mean(abs(perm_dist) >= abs(obs)),
-    note = NA_character_)}
-
-# run tests for all pairs
-pairs <- as_tibble(t(combn(domains, 2))) %>% rename(d1 = V1, d2 = V2)
-
-results <- pmap_dfr(pairs, ~ perm_test(perm_fluency, ..1, ..2, n_perm = 1000))
-
-print(results)
-
-# p value < .001 for all possible pairs, an indv's score in another domain much stronger predictor than random
-```
-
 # DEMOGRAPHICS
 ```{r}
 # set up df, only incl modeled ids
@@ -1385,416 +1221,6 @@ ggplot(aes(x = educationLevel,
   theme_few()
 ```
 
-# CHANNING EXTRA
-
-```{r}
-# Does semantic similarity, phonological similarity, and frequency predict fluency across domains
-# Run lm() for each cue and extract results
-lexical_results <- lexical_analysis_data  %>%
-  group_by(domain,cue) %>%                                   # Group by lexical cue
-  nest() %>%                                         # Nest data by cue
- mutate(
-    model = map(data, ~ lm(fluency_score~ value, data = .))) # Fit models
-    
-# View results
-model_summaries <- lexical_results %>%
-  mutate(model_summary = map(model, broom::tidy)) %>%
-  unnest(model_summary)
-#View(model_summaries)
-
-# get by domain simple slopes
-domain_slopes <- lexical_results %>%
-mutate(
-slopes = map(model, ~ emtrends(.x, ~ domain, var = "value"))
-) %>%
-mutate(
-slope_summary = map(slopes, ~ summary(.x, infer = c(TRUE, TRUE)))
-) %>%
-select(cue, slope_summary) %>%
-unnest(slope_summary) %>%
-mutate(
-p.value = formatC(p.value, format = "f", digits = 4))
-domain_slopes
-
-```
-
-
-## Lexical Analyses w/ RT as Covariate
-```{r}
-# setting up the RT df
-
-rt_data<-read.csv("reaction_time/rts.csv")%>%select(-X)%>%rename(row_id=entry_number,Fluency_Item=entry,Subject=SID)%>%filter(ms_elapsed>0) # filtering out entries entered in one line since no valid RTs
-
-# Note this is using indv trial lexical data, not means
-lexical_analysis_data_rts <- all_lexical %>% 
-  select(Subject, Fluency_Item,Semantic_Similarity, Phonological_Similarity, Frequency_Value, 
-         domain, cattype) %>% 
-  na.omit() %>%
-  rename(
-    semantic     = Semantic_Similarity, 
-    phonological = Phonological_Similarity,
-    frequency    = Frequency_Value) %>%
-  group_by(Subject, domain) %>%
-  mutate(
-    fluency_score = n()) %>% 
-  group_by(Subject, domain) %>%
-  mutate(row_id = row_number()) %>%
-  ungroup()%>%left_join(rt_data)%>%
-  pivot_longer(
-    names_to = "cue", 
-    cols = c(semantic, phonological, frequency)) %>%
-  mutate(domain = factor(domain, levels = c("Animals", "Occupations","Beach", "Classroom","Excuses","Burning Home")))
-
-
-# Does fluency score differ by domain, RT (ms_elapsed) as covariate
-fluency_lm_rt = lm(data = lexical_analysis_data_rts, fluency_score ~ domain*ms_elapsed)
-summary(fluency_lm_rt)
-car::Anova(fluency_lm_rt)
-
-
-# Does semantic similarity, phonological similarity, and frequency predict fluency, RT as covariate
-# Run lm() for each cue and extract results
-lexical_results_rt <- lexical_analysis_data_rts %>% 
-group_by(cue) %>% # Group by cue
-nest() %>% # Nest data by cue
-mutate(
-model = map(data, ~ lm(fluency_score ~ domain * value *ms_elapsed, data = .)))
-
-# View results
-model_summaries_rt <- lexical_results_rt %>%
-mutate(model_summary = map(model, broom::tidy)) %>%
-unnest(model_summary)
-# View(model_summaries)
-
-# get by domain simple slopes
-domain_slopes_rt <- lexical_results_rt %>%
-mutate(
-slopes = map(model, ~ emtrends(.x, ~ domain, var = "value"))) %>%
-mutate(
-slope_summary = map(slopes, ~ summary(.x, infer = c(TRUE, TRUE)))) %>%
-select(cue, slope_summary) %>%
-unnest(slope_summary) %>%
-mutate(
-p.value = formatC(p.value, format = "f", digits = 4))
-domain_slopes_rt
-```
-
-# MODEL ANALYSES - FINDING BEST-FIT MODELS
-
-## Best Model for Each Specific Domain
-```{r}
-# Getting N
-just_fluency<-all_indv %>%select(Subject,domain,fluency_score) %>%rename("N"="fluency_score") %>%na.omit() %>%unique()
-
-# Extract random model's nLL for each Subject x Group
-random_nLL_lookup <- all_models %>%
-  group_by(Subject, domain) %>%
-  filter(model_type == "random") %>%
-  mutate(random_k = 1) %>% 
-  select(Subject, domain, random_k,random_nLLs = Negative_Log_Likelihood_Optimized)
-
-
-# setting up parameter matching
-full_model_data_parameters<-all_models %>%mutate(parameter_link=paste(model_type,method,sep="_"))
-
-# importing parameter counts
-#parameters<-read.csv("Semantigories_BIC_Parameters.csv") %>%select(parameter_link,k)
-parameters<-read.csv("BICparams_noswitch.csv") %>%select(parameter_link,k)
-
-bic <- full_model_data_parameters %>%
-  left_join(just_fluency, by = c("Subject", "domain")) %>%
-  left_join(random_nLL_lookup, by = c("Subject","domain")) %>%  
-  left_join(parameters, by="parameter_link") %>%
-  mutate(
-    optimalBIC = k * log(N) - 2 * (-Negative_Log_Likelihood_Optimized),
-    randomBIC = random_k * log(N) - 2 * (-random_nLLs))
-
-
-# lowest BIC model per participant & domain
-lowest_bic = bic %>%
-  group_by(Subject,domain) %>%
-  slice_min(optimalBIC)
-
-# Looking at distribution
-lowest_bic %>%
-  ggplot(aes(x = optimalBIC, fill = domain)) + facet_wrap(~domain)+
-  geom_density(fill = "#69b3a2", color = "#e9ecef", alpha = 0.8) 
-
-
-# median delta BIC
-# BY DOMAIN
-median_delta_bic = bic %>% 
-  mutate(deltaBIC  = randomBIC - optimalBIC)# %>%
-  group_by(cattype,domain,full_model) %>%
-  summarise(mediandeltaBIC = median(deltaBIC)) %>%
-  arrange(desc(mediandeltaBIC)) %>%
-  slice(1) %>% 
-  ungroup() 
-kable(median_delta_bic)
-
-# setting up df for later
-best_models <- all_models %>%
-  filter(paste(cattype,domain, full_model) %in% paste(median_delta_bic$cattype, median_delta_bic$domain, median_delta_bic$full_model)) %>%
-  group_by(domain)
-```
-
-## Individual Best-fit Models 
-```{r}
-# median delta BIC
-# BY PARTICIPANT
-median_delta_bic_participant = bic %>% 
-  mutate(deltaBIC  = randomBIC - optimalBIC) %>%
-  group_by(Subject,cattype,domain,full_model) %>%
-  summarise(mediandeltaBIC = median(deltaBIC)) %>%
-  arrange(desc(mediandeltaBIC)) %>%
-  slice(1) %>% 
-  ungroup() 
-
-#write.csv(median_delta_bic_participant,"indv_best_models.csv")
-
-median_delta_bic_participant_id <- median_delta_bic_participant %>%
-  rename(fluencyId = Subject) %>%
-  left_join(game_ids, by = "fluencyId") %>%
-  separate(full_model, into = c("model", "switch_method"), sep = "_", remove = FALSE) %>%
-  mutate(
-    model_recoded = case_when(  # for following consistency analysis, using high level model classifications
-      model %in% c("static", "pstatic") ~ "static",
-      model == "dynamic" ~ "dynamic",
-      model %in% c("plocal", "pglobal", "pswitch") ~ "phonological",
-      TRUE ~ NA_character_))
-
-# setting up df for later
-best_models_indv <- all_models %>%
-  filter(paste(Subject,cattype,domain, full_model) %in% paste(median_delta_bic_participant$Subject,median_delta_bic_participant$cattype, median_delta_bic_participant$domain, median_delta_bic_participant$full_model)) %>%
-  group_by(domain)
-
-```
-
-# CLUSTERING ANALYSES
-```{r}
-# filtering to only include best method for each domain
-best_clusters <- all_indv %>%
-  filter(paste(domain, full_method) %in% paste(best_models$domain, best_models$full_method)) %>%select(-fluency_score)%>% # this is full of NAs & produces mismatch .x/.y error, so dropping
-  group_by(domain) %>%left_join(lexical_analysis_data%>%select(Subject,domain,fluency_score)%>%unique(), by = c("Subject", "domain")) # adding fluency_score back in
-
-# filtering to only include best method from individual best-fit models (to use later if needed)
-#best_clusters_indv <- all_indv %>%
- # filter(paste(Subject,domain, full_method) %in% paste(best_models_indv$Subject,best_models_indv$domain, best_models_indv$full_method)) %>%select(-fluency_score)%>% 
- # group_by(domain) %>%left_join(lexical_analysis_data%>%select(Subject,domain,fluency_score)%>%unique(), by = c("Subject", "domain")) 
-
-
-# When using the best method for each domain, does avg cluster size differ by domain
-# number of items produced as a covariate
-domain_cluster_size_lm = lm(data = best_clusters, Cluster_Size_mean ~ domain * fluency_score)
-summary(domain_cluster_size_lm)
-car::Anova(domain_cluster_size_lm)
-emmeans(domain_cluster_size_lm,pairwise~domain)
-
-
-# When using the best method for each domain, does avg numb of switches differ by domain
-domain_switch_numb_lm = lm(data = best_clusters, Number_of_Switches ~domain * fluency_score)
-summary(domain_switch_numb_lm)
-car::Anova(domain_switch_numb_lm)
-emmeans(domain_switch_numb_lm,pairwise~domain)
-
-#########################################################################
-
-# Breaking out lexical metrics within clusters vs at switch points
-
-# set up df 
-
-# by trial switch data, incl only best fit method for each domain
-# for indv best-fit methods, swap out w/ below 
-best_switches <- all_switches %>%
-  filter(paste(domain, full_method) %in% paste(best_models$domain, best_models$full_method)) %>%
-  mutate(Switch_Value = if_else(Switch_Value == 2, 1, Switch_Value))
-
-# best_switches_indv <- all_switches %>% 
- # filter(paste(Subject,domain, full_method) %in% paste(best_models_indv$Subject,best_models_indv$domain, best_models_indv$full_method)) %>%
- # mutate(Switch_Value = if_else(Switch_Value == 2, 1, Switch_Value))
-
-# Calculate item_no consistently in all_lexical to use in joining
-items_lexical_data <- all_lexical %>%
-  group_by(Subject, domain) %>%
-  mutate(row_id = row_number() - 1)  # Adjust row_id to start at 0 to account for first item
-
-# this code drops the first item from each list, and if switch_value = 1, marked as a switch trial, if switch_value=0, marked as within cluster transition, also labels clusters and switches by ordinal position
-# new first item only marked as within cluster if original switch_value==0
-switches_recoded <- best_switches%>%
-  group_by(Subject, domain) %>%
-  mutate(
-    Cluster_Number = cumsum(Switch_Value == 1),
-    Switch = case_when(
-      row_number() == 1 ~ "Within Cluster Transition",  # recode to "Within Cluster Transition"
-      Cluster_Number != lag(Cluster_Number) ~ "Switch Trial", # Adding cluster number
-      TRUE ~ "Within Cluster Transition")) %>%
-  mutate(Switch_Number = case_when(
-    Switch == "Switch Trial" ~ Cluster_Number - 1,  # Adding switch number
-    TRUE ~ NA_real_)) %>%
-  group_by(Subject, domain) %>%
-  mutate(row_id = row_number() - 1) %>% # Adjusting row_id to start at 0 to be able to drop first item
-  left_join(items_lexical_data, by = c("Subject", "Fluency_Item", "domain", "cattype", "row_id")) %>% # adding lexical values
-  rename(
-    "semantic" = "Semantic_Similarity",
-    "phonological" = "Phonological_Similarity",
-    "frequency" = "Frequency_Value") %>% filter(row_id!=0) # dropping first word of each list
-  
-# save wide format for ratings analyses
-switches_recoded_wide<-switches_recoded
-# write.csv(switches_recoded_wide,"best_switches_by_domain.csv") 
- 
-# put in long format
-switches_recoded_long<-switches_recoded%>%
-  pivot_longer(names_to = "cue", cols = c(semantic, phonological, frequency)) %>%left_join(just_fluency)%>%
-  rename("fluency_score"="N")
-
-
-# do lexical values differ in cluster vs switch trials, fluency score as covariate
-# Run lmer() for each cue type and extract results
-switch_results<- switches_recoded_long %>%
-  group_by(cue) %>%                                   
-  nest() %>%                                         
- mutate(
-    model = map(data, ~ lm(value ~ domain*Switch*fluency_score, data = .)))
-# View results
-# large so calling indp
-print("Semantic")
-switch_results$model[[1]] %>% summary()
-print("phonological")
-switch_results$model[[2]] %>% summary()
-print("Frequency")
-switch_results$model[[3]] %>% summary()
-
-
-# do lexical values in cluster vs switch trials predict fluency in each domain
-# Run lmer() for each cue type and extract results
-switch_results_fluency <- switches_recoded_long %>%
-  group_by(cue) %>%                                   
-  nest() %>%                                         
- mutate(
-    model = map(data, ~ lm(fluency_score ~ domain*Switch*value, data = .)))
-
-#View results
-print("Semantic")
-switch_results_fluency$model[[1]] %>% summary()
-#higher semantic similarity within clusters predicts better fluency for all domains
-print("phonological")
-switch_results_fluency$model[[2]] %>% summary()
-print("Frequency")
-switch_results_fluency$model[[3]] %>% summary()
-
-
-# simple slopes (for within cluster trials) - does greater similarity (or frequency) within clusters predict better fluency
-cluster_slopes <- switch_results_fluency %>%
-  mutate(
-    # Simple slopes of `value` by domain, conditioning on Switch = Within Cluster Transition
-    slopes = map(
-      model,
-      ~ emtrends(.x,
-                 specs = ~ domain | Switch,
-                 var   = "value",
-                 at    = list(Switch = "Within Cluster Transition"))),
-    slope_summary = map(
-      slopes,
-      ~ summary(.x, infer = c(TRUE, TRUE)) |> as.data.frame())) %>%
-  select(cue, slope_summary) %>%
-  unnest(slope_summary) %>%
-  # Clean up output
-  rename(
-    slope   = value.trend,
-    slope_SE = SE,
-    t       = t.ratio) %>%
-  mutate(
-    p.value = formatC(p.value, format = "f", digits = 4))
-
-cluster_slopes
-
-```
-
-## CLUSTER PLOTS
-
-```{r}
-# Plotting avg cluster size and number of switches
-
-# plotting raw values (w/o fluency score taken into account)
-# clusters
-cluster_bar <- best_clusters %>%
-  group_by(domain) %>%
-  tidyboot_mean(Cluster_Size_mean, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
-  geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg cluster size - model designated") +  ylim(0,3.5)+
-  theme_few() +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))  
-
-# switches
-switch_bar <- best_clusters %>%
-  group_by(domain) %>%
-  tidyboot_mean(Number_of_Switches, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(x = domain, y = empirical_stat, group = domain, fill = domain)) + 
-  geom_col(width=0.8,position = position_dodge(width = 5)) +
-  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.1) +
-  labs(y = "avg number of switches - model designated") +  ylim(0,9)+
-  theme_few() +
-  scale_fill_paletteer_d("rcartocolor::Temps") +
-  theme(axis.text.x = element_text(angle = 46, hjust = 1))  
-
-cluster_bar+switch_bar
-
-
-# Model predicted values (fluency score as covariate)
-# clusters
-domain_clusters<-emmip(domain_cluster_size_lm, domain ~ fluency_score, cov.reduce = range, CI = TRUE) + 
-  guides(color = guide_legend(title = NULL)) +
-  theme_few() +
-  scale_color_paletteer_d("rcartocolor::Temps") +
-  labs(
-    x = "Fluency score",
-    y = "Predicted cluster size") +theme(aspect.ratio=.75,legend.position="top")
-
-# switches
-domain_switches<-emmip(domain_switch_numb_lm, domain ~ fluency_score, cov.reduce = range,CI=TRUE)+ 
-      guides(color = guide_legend(title = NULL)) + 
-      theme_few() + scale_color_paletteer_d("rcartocolor::Temps")+
-  labs(
-    x = "Fluency score",
-    y = "Predicted number of switches")+theme(aspect.ratio=.75,legend.position="none")
-
-domain_clusters+domain_switches+ plot_layout(ncol = 1)
-
-
-# Lexical plots
-
-# Lexical values within clusters vs at switch points, model predicted
-plots_switch<-switch_results %>% 
-  mutate(
-    emmip_plot = map(model, ~ 
-      emmip(.x, domain ~ Switch ,  
-            cov.reduce = range, CI = TRUE) +
-      labs(title = "", x = "Switch", y = paste("Estimated", unique(cue)))
-      +scale_colour_paletteer_d("rcartocolor::Temps")  +
-      scale_fill_paletteer_d("rcartocolor::Temps") +
-      theme_few() + 
-      theme(legend.position = "top")))
-
-plots_switch$emmip_plot[[1]]
-plots_switch$emmip_plot[[2]]
-plots_switch$emmip_plot[[3]]
-
-
-# Breaking out within phonological similarity within clusters vs at switch points (predicting fluency), raw data
-ggplot(data=switches_recoded_long%>%filter(cue=="phonological"),aes(x = value, y = fluency_score, group = Switch, color = Switch)) + facet_wrap(~domain)+
-  theme_few() +
-  geom_smooth(method = "lm", se = TRUE,size=1) +
-  theme(legend.position="top",
-    aspect.ratio = 1,  
-    axis.text.x = element_text( hjust = 1, face = "bold"))+labs(x = "phonological similarity", y = "fluency score")
-
-
-```
-#############################################################
 # Word Stem Analyses
 ```{r}
 
@@ -1887,19 +1313,79 @@ phoneme_stem_switch
 
 ```
 
-# NETWORKS
-
+# INDIVIDUAL CONSISTENCY ANALYSES (not in paper)
 ```{r}
-all_lexical %>%
-  filter(!is.na(Fluency_Item), Fluency_Item != "") %>%
-  mutate(domain_clean = str_replace_all(str_to_lower(domain), " ", "_"))%>%
-  group_by(domain_clean) %>%
-  summarise(words = list(sort(unique(Fluency_Item))), .groups = "drop") %>%
-  rowwise() %>%
-  mutate(
-    filename = paste0("../forager_semantigories/data/lexical_data/", 
-                      domain_clean, "/", domain_clean, "_used_words.txt"),
-    write = list(write_lines(words, filename))
-  )
-```
+# consistency of fluency scores within the individual
+# set up df
+fluency_wide <- all_items %>% left_join(game_ids)%>%
+  tidyr::pivot_wider(
+    id_cols = gameId,
+    names_from = domain,
+    values_from = fluency_score) 
+  
+# ICC - reliability of one domain score as a measure of overall fluency within an individual
+library(irr) 
+icc_result <- icc(
+  fluency_wide %>% select(-gameId),  
+  model = "twoway",
+  type = "consistency",
+  unit = "single")
+print(icc_result)
+# ICC = 0.545, p<.001 - high within individual consistency
 
+  
+# Permutation analysis- Does fluency score from another domain (from same indv) predict fluency score better than another participant's (ie compared to random chance)
+
+domains <- c("Animals","Occupations","Beach","Classroom","Excuses","Burning Home")
+
+# Quick check of domains 
+perm_fluency <- all_items %>% left_join(game_ids)
+
+perm_test <- function(df, d1, d2, n_perm = 5000) {
+  if (!(d1 %in% df$domain) || !(d2 %in% df$domain)) {
+    return(tibble(d1 = d1, d2 = d2,
+                  observed_r = NA_real_,
+                  p_value = NA_real_,
+                  note = "domain missing in data"))}
+
+  sub1 <- df %>% filter(domain == d1) %>% select(gameId, fluency_score)
+  sub2 <- df %>% filter(domain == d2) %>% select(gameId, fluency_score)
+
+  # align by gameIds
+  common_ids <- intersect(sub1$gameId, sub2$gameId)
+  sub1 <- sub1 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
+  sub2 <- sub2 %>% filter(gameId %in% common_ids) %>% arrange(gameId)
+
+  x <- sub1$fluency_score
+  y <- sub2$fluency_score
+
+  # drop NAs
+  ok <- is.finite(x) & is.finite(y)
+  x <- x[ok]; y <- y[ok]
+
+  if (length(x) < 3) {
+    return(tibble(d1 = d1, d2 = d2,
+                  observed_r = NA_real_,
+                  p_value = NA_real_,
+                  note = "insufficient paired values"))}
+
+  obs <- cor(x, y)
+
+  set.seed(123)
+  perm_dist <- replicate(n_perm, cor(x, sample(y)))
+
+  tibble(
+    d1 = d1, d2 = d2,
+    observed_r = obs,
+    p_value = mean(abs(perm_dist) >= abs(obs)),
+    note = NA_character_)}
+
+# run tests for all pairs
+pairs <- as_tibble(t(combn(domains, 2))) %>% rename(d1 = V1, d2 = V2)
+
+results <- pmap_dfr(pairs, ~ perm_test(perm_fluency, ..1, ..2, n_perm = 1000))
+
+print(results)
+
+# p value < .001 for all possible pairs, an indv's score in another domain much stronger predictor than random
+```
