@@ -9,8 +9,8 @@ The paper investigates how form-meaning interactions (i.e., the relationship bet
 
 Due to the size of the matrices and outputs, the complete folder is stored [here](https://drive.google.com/drive/folders/1eEgxCRkJmV55uEoInpvmPHY4mcboXBHa?usp=sharing) on Google Drive.
 
-- Download the *forager-semantigories* folder from the Google Drive link above.
-- Add the *forager-semantigories* folder to the main directory.
+- Download the `forager-semantigories` folder from the Google Drive link above.
+- Add the `forager-semantigories` folder to the main directory.
 
 ## Repository Navigation
 
@@ -18,5 +18,5 @@ Due to the size of the matrices and outputs, the complete folder is stored [here
     - Raw fluency lists can be found in `/data/fluency_lists`. 
     - Lexical data for each category (including word frequencies, word embeddings, semantic matrices, and phonological matrices) used for model calculations can be found in `/data/lexical_data`. 
     - Model outputs can be found in the `/output/domain/` subfolders. 
-- Analysis scripts (R notebooks) can be found in `/analysis`.
-- Code for network generation can be found in `/semantic_networks`.
+- Analysis scripts (R notebooks) can be found in `analysis/`.
+- Code for network generation can be found in `semantic_networks/`.
