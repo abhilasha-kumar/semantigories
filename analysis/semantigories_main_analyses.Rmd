@@ -88,18 +88,11 @@ apply_domain_metadata <- function(df) {
 
 ## Data Import & Organization
 ```{r}
-# Note 
-# gameid = overall participant id 
-# fluencyid = specific list id / "Subject" in other files
-game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% 
-  select (gameId, fluencyId) %>%unique() %>% rename(Subject = fluencyId)
 
 forager_main = "../forager_semantigories/output"
 
 all_lexical <- read_forager_results(forager_main,"lexical_results.csv") %>%
   apply_domain_metadata()
-
-valid_game_ids = game_ids %>% filter(Subject %in% all_lexical$Subject)
 
 all_items <- all_lexical %>%
   group_by(cattype, domain, Subject) %>%
@@ -125,7 +118,7 @@ switches_subjects_per_domain <- all_switches %>%
 
 stopifnot(lexical_subjects_per_domain == switches_subjects_per_domain)
 
-all_coverage = read_csv("coverage_all_domains.csv") %>%
+all_coverage = read_csv("../forager_semantigories/data/coverage_all_domains.csv") %>%
   mutate(domain = ifelse(domain == "burning_home", "burning", domain)) %>%
   rename(Subject = ID) %>%
   apply_domain_metadata()
@@ -921,15 +914,9 @@ param_plot <- param_plot_data %>%
 param_plot
 ```
 
-# DEMOGRAPHICS
+# Demographics
 ```{r}
-# set up df, only incl modeled ids
-all_games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%
-  rename("gameId"="id")%>%select(gameId,userId)
-demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%
-  left_join(all_games)%>%filter(gameId %in% game_ids$gameId)
-
-
+demos<-read.csv("../forager_semantigories/data/demographics.csv")
 # clean df
 demos_clean <- demos %>%filter(age>0)%>%
   mutate(
@@ -991,63 +978,19 @@ gender_summary
 race_summary
 english_summary
 print(avg_AOA_age)
-
-# Looking at relationship between fluency and demographic info
-# set up df
-demo_corr<-demos_clean%>%left_join(fluency_wide) %>% 
-  pivot_longer(names_to = "domain", cols = Animals:Occupations) %>%
-  rename(fluency_score = value) %>%
-  mutate(educationLevel = as.factor(educationLevel),
-         educationLevel = fct_relevel(educationLevel,
-                                      "elementarySchool", "highSchool", 
-                                      "collegeOrUniversity", "mastersOrHigher"))
-
-# does age predict fluency
-age_lm<-lm(fluency_score~domain*age,data=demo_corr)
-car::Anova(age_lm)
-
-demo_corr %>%
-  ggplot(aes(x=age, y = fluency_score, color = domain, group = domain)) +
-  geom_smooth(method="lm")+
-  scale_color_paletteer_d("rcartocolor::Temps")+
-  theme_few()
-
-
-# does education predict fluency
-ed_lm<-lm(fluency_score~domain*educationLevel,
-          # not enough data for this group
-          data=demo_corr%>%filter(educationLevel!="elementarySchool")) 
-
-car::Anova(age_lm)
-
-as.data.frame(emmeans(ed_lm, ~ domain * educationLevel))%>%
-  filter(educationLevel!="elementarySchool") %>%
-ggplot(aes(x = educationLevel,
-           y = emmean,
-           color = domain,
-           group = domain)) +
-  geom_line(linewidth = 1) +
-  geom_point(size = 3) +
-  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
-                width = 0.1) +
-  scale_color_paletteer_d("rcartocolor::Temps") +
-  labs(y = "Estimated fluency score",
-       x = "Education level",
-       title = "Domain × Education interaction (model-estimated)") +
-  theme_few()
 ```
 
-# Word Stem Analyses
+# Supplemental: Word Stem Analyses
 ```{r}
 #First process cleaned fluency lists in morphemes.py
 # That script extracts shared free & bound morphemes and calculates phonological similarity after stripping shared morphological components
-animals_morphemes<-read.csv("word_stems/animals_morpheme_pairs.csv") %>%mutate(domain="Animals")
-occupations_morphemes<-read.csv("word_stems/occupations_morpheme_pairs.csv")%>%mutate(domain="Occupations")
-beach_morphemes<-read.csv("word_stems/beach_morpheme_pairs.csv")%>%mutate(domain="Beach")
-classroom_morphemes<-read.csv("word_stems/classroom_morpheme_pairs.csv")%>%mutate(domain="Classroom")
-excuses_morphemes<-read.csv("word_stems/excuses_morpheme_pairs.csv")%>%mutate(domain="Excuses")
-burning_home_morphemes<-read.csv("word_stems/burning_home_morpheme_pairs.csv")%>%mutate(domain="Burning Home")
-morphemes<-rbind(animals_morphemes,occupations_morphemes,beach_morphemes,classroom_morphemes,excuses_morphemes,burning_home_morphemes)%>% rename(Subject="SID")
+
+domains <- c("Animals", "Occupations", "Beach", "Classroom", "Excuses","Burning_Home")
+
+morphemes <- purrr::map_dfr(domains, \(d) {
+  read.csv(paste0("../forager_semantigories/data/word_stems/", d, "_morpheme_pairs.csv")) %>%
+    mutate(domain = stringr::str_to_title(gsub("_", " ", d)))}) %>%
+  rename(Subject = SID)
 
 #link fluency counts
 just_fluency<-all_items %>%select(Subject,domain,fluency_score)
@@ -1057,7 +1000,9 @@ word_stems_df <- morphemes%>%
       is.na(PhonSim_stripped) | PhonSim_stripped == 0,
       0.0001,PhonSim_stripped),
       PhonSim_original = if_else(PhonSim_original == 0,
-      0.0001,PhonSim_original)) %>% #set floor & set phonsim_stripped to floor for pairs where one entry is completely embedded in the other
+      0.0001,PhonSim_original)) %>% 
+  #set floor & set phonsim_stripped to floor for pairs where one entry is 
+  #completely embedded in the other
   left_join(just_fluency,by=c("Subject","domain"))%>%
   group_by(Subject,domain,fluency_score)%>%
   summarise(
@@ -1086,7 +1031,7 @@ domain_slopes <- emtrends(
 domain_slopes
 ```
 
-# Word Stem Plots
+## Word Stem Plots
 
 ```{r}
 #Stripped vs original phon sim plot
@@ -1182,7 +1127,9 @@ lexical_fluency_plot_no_stems <- ggplot(predictions%>%mutate(
 lexical_raw_plot_paired+lexical_fluency_plot_no_stems
 ```
 
-# INDIVIDUAL CONSISTENCY ANALYSES (not in paper)
+# ANALYSES NOT IN PAPER
+
+## Individual Consistency (not in paper)
 ```{r}
 # consistency of fluency scores within the individual
 # set up df
@@ -1446,3 +1393,26 @@ ggplot(aes(x = performance_group, y = distance_to_first_item)) +
 
 ggsave("plots/coverage_example.pdf", width = 10, height = 6)
 ```
+
+## cleaning demographics
+
+```{r}
+# set up df, only incl modeled ids
+# Note 
+# gameid = overall participant id 
+# fluencyid = specific list id / "Subject" in other files
+game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% 
+  select (gameId, fluencyId) %>%unique() %>% rename(Subject = fluencyId)
+
+all_games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%
+  rename("gameId"="id")%>%select(gameId,userId)
+
+### Join with all_items
+
+demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%
+  left_join(all_games)%>%
+  left_join(all_items %>% left_join(game_ids) %>% select(domain, Subject, gameId))%>%
+  filter(!is.na(Subject)) %>%
+  select(-c(Subject,domain)) %>% unique()
+```
+

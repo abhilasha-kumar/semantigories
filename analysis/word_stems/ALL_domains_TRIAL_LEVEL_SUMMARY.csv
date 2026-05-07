@@ -1,7 +1,0 @@
-Domain,Total_Trials,Trials_Any_Shared,Pct_Trials_Any_Shared,Trials_Free_Shared,Pct_Trials_Free_Shared,Trials_Bound_Shared,Pct_Trials_Bound_Shared
-animals,19792,120,0.0061,117,0.0059,3,0.0002
-occupations,13316,1846,0.1386,59,0.0044,1793,0.1347
-beach,13699,154,0.0112,111,0.0081,43,0.0031
-classroom,15207,928,0.061,373,0.0245,558,0.0367
-excuses,7386,369,0.05,323,0.0437,57,0.0077
-burning_home,9978,58,0.0058,32,0.0032,26,0.0026
