@@ -205,21 +205,21 @@ burning_home_fluency<-read_csv(unz("../forager_semantigories/output/burning_home
 too_few_fluency<-rbind(animals_fluency,occupations_fluency,beach_fluency,classroom_fluency,excuses_fluency,burning_home_fluency) %>% group_by(SID,domain) %>%mutate(num_items = n()) %>%
   ungroup() %>%filter(num_items<5)
 
-# save processed data with sufficient entries for RT analyses
-processed_fluency <- rbind(
-    animals_fluency,
-    occupations_fluency,
-    beach_fluency,
-    classroom_fluency,
-    excuses_fluency,
-    burning_home_fluency
-  ) %>%
-  # Separate time_concat back into three columns
-  separate(timepoint, into = c("firstKeystroke", "startTime","endTime"), sep = "_", convert = TRUE) %>%
-  group_by(SID, domain) %>%
-  mutate(num_items = n()) %>%
-  ungroup() %>%
-  filter(num_items > 4)
+# RT df (not reported in manuscript)
+#processed_fluency <- rbind(
+#    animals_fluency,
+#    occupations_fluency,
+#    beach_fluency,
+#    classroom_fluency,
+#    excuses_fluency,
+#    burning_home_fluency
+#  ) %>%
+#  # Separate time_concat back into three columns
+#  separate(timepoint, into = c("firstKeystroke", "startTime","endTime"), sep = "_", convert = TRUE) %>%
+#  group_by(SID, domain) %>%
+#  mutate(num_items = n()) %>%
+#  ungroup() %>%
+#  filter(num_items > 4)
 
 #write.csv(processed_fluency, "clean_full_fluency.csv", row.names = FALSE)
 
@@ -228,8 +228,7 @@ processed_fluency <- rbind(
 cleaned_fluency = fluency %>% rename("SID"="fluencyId") %>% filter(!(SID %in% too_few_fluency$SID))
 
 
-
-#write indp cleaned files
+#write clean files for each domain
 domains <- unique(cleaned_fluency$domain)
 for (d in domains) {
   subset_data <- cleaned_fluency %>%
@@ -248,6 +247,7 @@ for (d in domains) {
     quote = FALSE
   )
 }
+#these files are then run through the full modeling pipeline in forager
 
 ```
 
