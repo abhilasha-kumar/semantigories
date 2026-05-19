@@ -10,6 +10,7 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(ggthemes)
+library(ggpattern)
 library(purrr)
 library(ggpubr)
 library(lubridate)
@@ -39,116 +40,74 @@ library(broom.mixed)
 
 ```{r}
 
+forager_main = "../forager_semantigories/output"
+gameIds = read_csv("../forager_semantigories/data/gameIds.csv")
+
 read_forager_results <- function(output_dir, filename, zip_pattern = "_forager_results\\.zip$") {    zip_files <- list.files(output_dir, pattern = zip_pattern,full.names = TRUE) 
   map_dfr(zip_files, function(zip_path) { 
   domain <- str_extract(basename(zip_path), "^[^_]+") 
   read_csv(unz(zip_path, filename),show_col_types = FALSE) %>% 
-  mutate(domain = domain) 
-}) 
-}
+  mutate(domain = domain) }) 
+  }
+
+domain_levels <- c("Animals", "Occupations","Beach", "Classroom","Burning Home", "Excuses")
 
 domain_lookup <- tibble(
-  domain_raw = c(
-    "animals", "occupations",
-    "beach", "classroom",
-    "excuses", "burning"
-  ),
-  domain_clean = c(
-    "Animals", "Occupations",
-    "Beach", "Classroom",
-    "Excuses", "Burning Home"
-  ),
-  cattype = c(
-    "taxonomic", "taxonomic",
-    "thematic", "thematic",
-    "adhoc", "adhoc"
-  )
-)
+  domain_raw = c("animals", "occupations","beach", "classroom","excuses", "burning"),
+  domain_clean = c("Animals", "Occupations","Beach", "Classroom","Excuses", "Burning Home"),
+  cattype = c("taxonomic", "taxonomic","thematic", "thematic","adhoc", "adhoc"))
 
 apply_domain_metadata <- function(df) {
-  df %>%
-    left_join(domain_lookup, by = c("domain" = "domain_raw")) %>%
+  df %>% left_join(domain_lookup, by = c("domain" = "domain_raw")) %>%
     # Animals-specific exclusion
-    filter(
-      !(domain_clean == "Animals" &
-          Subject == "990d04f5-bf7b-41c1-a61c-737e68f1cf48")
-    ) %>%
-    mutate(
-      domain   = factor(domain_clean, levels = c(
-        "Animals", "Occupations",
-        "Beach", "Classroom",
-         "Burning Home","Excuses"
-      )),
-      cattype  = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))
-    ) %>%
-    select(-domain_clean)  # remove intermediate column
-}
+    filter(!(domain_clean == "Animals" & Subject == "990d04f5-bf7b-41c1-a61c-737e68f1cf48")) %>%
+    mutate(domain   = factor(domain_clean, levels = domain_levels),
+           cattype  = factor(cattype, levels = c("taxonomic", "thematic", "adhoc"))) %>%
+    # remove intermediate column
+    select(-domain_clean)%>% 
+    left_join(gameIds)
+  }
 ```
 
+# LEXICAL ANALYSES
 
 ## Data Import & Organization
 ```{r}
-
-forager_main = "../forager_semantigories/output"
-
 all_lexical <- read_forager_results(forager_main,"lexical_results.csv") %>%
-  apply_domain_metadata()
+  apply_domain_metadata() %>%
+  mutate(domain   = factor(domain, levels = domain_levels))%>%
+  # remove exact repetitions
+  group_by(gameId, Subject, domain) %>%
+  filter(row_number() == 1 | Fluency_Item != lag(Fluency_Item)) %>%
+  ungroup()
 
 all_items <- all_lexical %>%
-  group_by(cattype, domain, Subject) %>%
+  group_by(cattype, gameId, domain, Subject) %>%
   mutate(is_first = row_number() == 1) %>%
-  summarise(
-    fluency_score = n(),
+  summarise(fluency_score = n(),
     Semantic_Similarity_mean = mean(Semantic_Similarity[!is_first], na.rm = TRUE),
     Phonological_Similarity_mean = mean(Phonological_Similarity[!is_first], na.rm = TRUE),
     Frequency_Value_mean = mean(Frequency_Value, na.rm = TRUE),
-    .groups = "drop"
-  )
-
-all_switches <- read_forager_results(forager_main, "switch_results.csv") %>%
-  apply_domain_metadata()
+    .groups = "drop")
 
 lexical_subjects_per_domain <- all_lexical %>%
   group_by(domain) %>%
-  dplyr::summarize(Subject = n_distinct(Subject))
-
-switches_subjects_per_domain <- all_switches %>%
-  group_by(domain) %>%
-  summarize(Subject = n_distinct(Subject))
-
-stopifnot(lexical_subjects_per_domain == switches_subjects_per_domain)
-
-all_coverage = read_csv("../forager_semantigories/data/coverage_all_domains.csv") %>%
-  mutate(domain = ifelse(domain == "burning_home", "burning", domain)) %>%
-  rename(Subject = ID) %>%
-  apply_domain_metadata()
-
+  dplyr::summarize(Subject = n_distinct(Subject),gameId = n_distinct(gameId))
 ```
-# LEXICAL ANALYSES
-```{r}
-# setting up the df
-lexical_analysis_data<-all_items %>%
-  rename("semantic" = "Semantic_Similarity_mean", 
-         "phonological" = "Phonological_Similarity_mean",
-         "frequency" = "Frequency_Value_mean")%>%
-  pivot_longer(names_to = "cue", cols=c(semantic,phonological,frequency))
-
-```
-
 
 ## Does fluency score differ by domain
 
 ```{r}
-fluency_lm = lm(data = lexical_analysis_data, fluency_score ~ domain)
+fluency_lm = lmer(data = all_items, fluency_score ~ domain + (1 | gameId))
 summary(fluency_lm)
 car::Anova(fluency_lm)
-emmeans(fluency_lm, pairwise~domain, pbkrtest.limit = 38553)
+emmeans(fluency_lm, pairwise~domain, pbkrtest.limit = 6944)
 ```
 
 ### plot
 
 ```{r}
-fluency_plot <- lexical_analysis_data %>%
+fluency_plot <- all_items %>%
   ggplot(aes(x = domain, y = fluency_score, fill = domain)) +
   geom_boxplot(color = "black") +
   ylim(0, 45) +  
@@ -164,20 +123,21 @@ fluency_plot
 ```
 
 
-## Does semantic similarity, phonological similarity, and frequency  differ by domains
+## Does semantic similarity, phonological similarity, and frequency differ by domains
 ```{r}
+lexical_analysis_data<-all_items %>%
+  rename("semantic" = "Semantic_Similarity_mean", 
+         "phonological" = "Phonological_Similarity_mean",
+         "frequency" = "Frequency_Value_mean")%>%
+  pivot_longer(names_to = "cue", cols=c(semantic,phonological,frequency))
+
 lexical_raw_results <- lexical_analysis_data  %>%
-  group_by(cue) %>%                                   # Group by lexical cue
-  nest() %>%                                         # Nest data by cue
- mutate(
-    model = map(data, ~ lm(value ~ domain, data = .x)),
-    emmeans = map(model, ~ emmeans(.x, ~ domain)),
-    contrasts = map(
-      emmeans,
-      ~ pairs(.x, adjust = "holm")   # or "tukey", "bonferroni", "fdr"
-    ),
-    tidy_contrasts = map(contrasts, broom::tidy)
-  ) %>%
+  group_by(cue) %>%                                   
+  nest() %>%                                      
+ mutate(model = map(data, ~ lmer(value ~ domain + (1|gameId), data = .x)),
+    emmeans = map(model, ~ emmeans(.x, ~ domain,pbkrtest.limit = 6944)),
+    contrasts = map(emmeans,~ pairs(.x, adjust = "holm")),
+    tidy_contrasts = map(contrasts, broom::tidy)) %>%
   select(cue, tidy_contrasts) %>%
   unnest(tidy_contrasts) %>%
   mutate(adj.p.value = round(adj.p.value, 3))
@@ -220,9 +180,9 @@ lexical_raw_plot
 
 ```{r}
 all_lexical_order = all_lexical %>% 
-  group_by(domain, Subject) %>% mutate(itemno = row_number()) %>%
+  group_by(gameId, domain, Subject) %>% mutate(itemno = row_number()) %>%
   pivot_longer(names_to = "cue", cols=c(Semantic_Similarity:Phonological_Similarity)) %>%
-  group_by(Subject) %>%
+  group_by(gameId, Subject) %>%
   mutate(itempos = (itemno - min(itemno)) / (max(itemno) - min(itemno))) %>%
   ungroup() %>% filter(itempos != 0)
 
@@ -230,21 +190,15 @@ library(lmerTest)
 order_results <- all_lexical_order %>%
   group_by(domain, cue) %>%
   nest() %>%
-  mutate(m_linear = map(data, ~lmer(value ~ itempos + (1  | Subject),
+  mutate(n_gameIds = map_int(data, ~ n_distinct(.x$gameId))) %>%
+  mutate(m_linear = map(data, ~lmer(value ~ itempos + (1  | gameId),
                                     data = .x,control = lmerControl(optimizer = "bobyqa"))),
     m_quad = map(data, ~lmer(value ~ itempos + I(itempos^2) + 
-                               (1  | Subject),
+                               (1  | gameId),
                              data = .x, control = lmerControl(optimizer = "bobyqa")))) %>%
   ## get model metrics
-  mutate(
-    lrt = map2(m_linear, m_quad, ~ anova(.x, .y)),
-    AIC_linear = map_dbl(m_linear, AIC),
-    AIC_quad   = map_dbl(m_quad, AIC),
-    delta_AIC  = AIC_linear - AIC_quad,
-    BIC_linear = map_dbl(m_linear, BIC),
-    BIC_quad   = map_dbl(m_quad, BIC),
-    delta_BIC  = BIC_linear - BIC_quad
-  )
+  mutate(BIC_linear = map_dbl(m_linear, BIC), BIC_quad   = map_dbl(m_quad, BIC),
+    delta_BIC  = BIC_linear - BIC_quad)
 
 trend_tests <- order_results %>%
   mutate(tidy = map(m_quad, tidy, effects = "fixed")) %>%
@@ -260,7 +214,8 @@ View(trend_tests %>% filter(component == "linear") %>% arrange(cue))
 ```{r}
 pred_data <- order_results %>%
   mutate(preds = map(m_quad, ~ as.data.frame(emmeans(.x,~ itempos,
-                at = list(itempos = seq(0, 1, length.out = 100)))))) %>%
+                at = list(itempos = seq(0, 1, length.out = 100)),
+                pbkrtest.limit = 19582)))) %>%
   select(cue, domain, preds) %>%
   unnest(preds)
 
@@ -272,7 +227,7 @@ lexical_time_plot = pred_data %>%
            cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
 ggplot(aes(x = itempos,y = emmean,color = domain,fill = domain)) +
   geom_line() +
-  geom_ribbon(aes(ymin = asymp.LCL, ymax = asymp.UCL),alpha = .15,color = NA) +
+  geom_ribbon(aes(ymin = lower.CL, ymax = upper.CL),alpha = .15,color = NA) +
   facet_wrap(~ cue, nrow = 1, scales = "free") +
   labs(x = "relative item position", y = "lexical value", color = "Domain", fill = "Domain") +
   theme_few() +
@@ -293,25 +248,12 @@ lexical_models <- lexical_analysis_data %>%
   nest() %>%
   mutate( model = map(data, ~ lm(fluency_score ~ value, data = .)))
 
-# Coefficient-level statistics (including p-values)
 coef_table <- lexical_models %>%
   mutate(tidy = map(model, tidy)) %>%
   unnest(tidy) %>%
-  filter(term == "value") %>%   # keep only the predictor of interest
-  select(domain, cue, estimate,std.error,statistic,p.value)
-
-# Model-level statistics (R², etc.)
-model_fit_table <- lexical_models %>%
-  mutate(glance = map(model, glance)) %>%
-  unnest(glance) %>%
-  select(domain, cue,r.squared,adj.r.squared,AIC,BIC)
-
-# merge into one table
-full_stats_table <- coef_table %>%
-  left_join(model_fit_table, by = c("domain", "cue")) %>%
-  group_by(domain) %>%
-  mutate(p.fdr = round(p.adjust(p.value, method = "fdr"),3)) %>%
-  ungroup()
+  filter(term == "value") %>%
+  select(domain, cue, estimate,std.error,statistic,p.value) %>%
+  mutate(p.fdr = round(p.adjust(p.value, method = "fdr"),3))
 ```
 ### plot 
 ```{r}
@@ -322,10 +264,7 @@ predictions <- lexical_models %>%
     preds = map2(model,pred_grid,
       ~ {preds <- predict(.x,newdata = .y,se.fit = TRUE)
         bind_cols(.y,tibble(fit = preds$fit,se = preds$se.fit)) %>%
-          mutate(lower = fit - 1.96 * se,upper = fit + 1.96 * se)
-      }
-    )
-  ) %>%
+          mutate(lower = fit - 1.96 * se,upper = fit + 1.96 * se)})) %>%
   select(domain, cue, preds) %>%
   unnest(preds)
 
@@ -334,11 +273,7 @@ lexical_fluency_plot = predictions %>%
            cue = fct_relevel(cue, "semantic", "phonological", "frequency")) %>% 
 ggplot(aes(x = value, y = fit, color = domain)) +
   geom_line() +
-  geom_ribbon(
-    aes(ymin = lower, ymax = upper, fill = domain),
-    alpha = 0.2,
-    color = NA
-  ) +
+  geom_ribbon(aes(ymin = lower, ymax = upper, fill = domain),alpha = 0.2,color = NA) +
   facet_wrap(~ cue, scales = "free") +
   theme_few() +
   labs(
@@ -365,12 +300,22 @@ lexical_fluency_plot
 ### average distance
 
 ```{r}
+all_coverage = read_csv("../forager_semantigories/data/coverage_all_domains.csv") %>%
+  mutate(domain = ifelse(domain == "burning_home", "burning", domain)) %>%
+  rename(Subject = ID) %>%
+  apply_domain_metadata() %>% 
+  mutate(domain   = factor(domain, levels = domain_levels)) %>%
+  # remove exact repetitions
+  group_by(gameId, Subject, domain) %>%
+  filter(row_number() == 1 | word != lag(word)) %>%
+  ungroup()
+
 all_coverage_domain = all_coverage %>% 
   group_by(domain, Subject) %>% mutate(item = row_number()) %>%
   ungroup() %>% filter(item != 1)
 
 domain_coverage_model_average = lmer(data = all_coverage_domain , 
-                             distance_to_first_item ~ domain + (1|Subject) )
+                             distance_to_first_item ~ domain + (1|gameId) )
 emm_domain <- emmeans(domain_coverage_model_average, ~ domain)
 
 pairwise_domain <- pairs(emm_domain, adjust = "tukey")  # strong control of FWER
@@ -383,10 +328,11 @@ emm_df <- as.data.frame(emm_domain)
 
 ```{r}
 participant_max <- all_coverage_domain %>%
-  group_by(Subject, domain) %>%
+  group_by(gameId, Subject, domain) %>%
   summarise(max_distance = max(distance_to_first_item), .groups = "drop")
 
-max_model <- lm(max_distance ~ domain, data = participant_max)
+max_model <- lmer(max_distance ~ domain + (1|gameId), data = participant_max)
+summary(max_model)
 emmeans(max_model, pairwise ~ domain)
 
 # EMMs for max model
@@ -423,34 +369,24 @@ coverage_domain_plot
 ```{r}
 all_coverage_domain %>%
   group_by(domain) %>%
-  summarise(
-    total_revisits = sum(distance_to_first_item == 0),
-    total_items = n(),
-    percent_revisit = 100 * total_revisits / total_items
-  )
+  summarise(total_revisits = sum(distance_to_first_item == 0), total_items = n(),
+    percent_revisit = 100 * total_revisits / total_items)
 ```
 
 ## Does higher coverage relate to fluency?
 ```{r}
 participant_summary <- all_coverage %>%
-  group_by(domain, Subject) %>%
-  dplyr::summarize(
-    fluency_score = n(),
+  group_by(gameId, domain, Subject) %>%
+  dplyr::summarize(fluency_score = n(),
     first_item = word[which.min(distance_to_first_item)],
     mean_distance_to_first = mean(distance_to_first_item, na.rm = TRUE),
-    .groups = "drop"
-  )
+    .groups = "drop")
 
-coverage_model = lm(data = participant_summary, 
-                      fluency_score ~ mean_distance_to_first*domain)
+coverage_model = lmer(data = participant_summary, 
+                      fluency_score ~ mean_distance_to_first*domain + (1|gameId))
 car::Anova(coverage_model)
 
-domain_slopes <- emtrends(
-  coverage_model,
-  ~ domain,
-  var = "mean_distance_to_first"
-)
-
+domain_slopes <- emtrends(coverage_model, ~ domain,var = "mean_distance_to_first")
 summary(domain_slopes, infer = TRUE)
 ```
 
@@ -462,12 +398,8 @@ ggplot(participant_summary, aes(x = mean_distance_to_first, y = fluency_score, c
   theme_few() +
   theme(legend.position = "none")+
   scale_color_paletteer_d("rcartocolor::Temps")+
-  labs(
-    x = "Mean Euclidean distance to first item",
-    y = "Fluency score",
-    color = "Domain",
-    title = ""
-  )
+  labs(x = "Mean Euclidean distance to first item", y = "Fluency score",
+    color = "Domain", title = "")
 
 #ggsave("plots/coverage_main.pdf", width = 4, height = 4)
 ```
@@ -477,14 +409,13 @@ ggplot(participant_summary, aes(x = mean_distance_to_first, y = fluency_score, c
 
 ## load all domains
 ```{r}
-model_main = "../forager_semantigories/output" 
-
-all_models <- read_forager_results(model_main, "model_results.csv")%>%
+all_models <- read_forager_results(forager_main, "model_results.csv")%>%
   apply_domain_metadata() %>%
+  mutate(domain   = factor(domain, levels = domain_levels)) %>%
   mutate(model_type = coalesce(model_type, "null")) %>%
   # add item-level info
-  left_join(all_items, by = c("Subject", "domain", "cattype")) %>%
-  # fix parameter counts for dynamic models
+  left_join(all_items, by = c("gameId", "Subject", "domain", "cattype")) %>%
+  # fix parameter counts for dynamic models, penalize for additional params 
   mutate(
     switch_params = case_when(
       model_type != "dynamic"                        ~ 0,
@@ -503,14 +434,14 @@ all_models <- read_forager_results(model_main, "model_results.csv")%>%
     BIC_corrected = k_params * log(fluency_score) + 2 * nll
   ) %>%
   # compute null BIC once per Subject × domain
-  group_by(Subject, domain) %>%
+  group_by(gameId, domain, Subject) %>%
   mutate(nullBIC = BIC_corrected[model_type == "null"][1]) %>%
   ungroup() %>%
   mutate(deltaBIC = nullBIC - BIC_corrected)
 
 # subject count per domain 
 
-all_models %>% select(domain, Subject) %>% distinct() %>% group_by(domain) %>% count()
+all_models %>% select(gameId,domain) %>% distinct() %>% group_by(domain) %>% count()
 
 ## NOTE: For animals, Subject 5d281037-0c02-4892-9fe9-52ebe0d6486d
 ## was not processed for modeling, was giving out errors
@@ -520,15 +451,11 @@ all_models %>% select(domain, Subject) %>% distinct() %>% group_by(domain) %>% c
 ### best model per subject distribution
 ```{r}
 best_models_per_subject <- all_models %>%
-  group_by(domain, Subject) %>%
-  mutate(
-    any_better = any(deltaBIC >= 3 & model_type != "null"),
-    best_non_null = max(deltaBIC[model_type != "null"], na.rm = TRUE)
-  ) %>%
-  filter(
-    (any_better & model_type != "null" & deltaBIC == best_non_null) |
-    (!any_better & model_type == "null")
-  ) %>%
+  group_by(domain, gameId) %>%
+  mutate(any_better = any(deltaBIC >= 3 & model_type != "null"),
+    best_non_null = max(deltaBIC[model_type != "null"], na.rm = TRUE)) %>%
+  filter((any_better & model_type != "null" & deltaBIC == best_non_null) |
+           (!any_better & model_type == "null")) %>%
   ungroup()
 
 best_percents = best_models_per_subject %>%
@@ -559,10 +486,7 @@ best_percents %>%
   ) +
   scale_fill_carto_d()+
   theme_minimal(base_size = 12) +
-  theme(
-    axis.text.x = element_text(angle = 45, hjust = 1),
-    legend.position = "bottom"
-  )
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
 
 #ggsave("plots/model_overall.pdf", width = 6, height = 5)
 
@@ -572,44 +496,36 @@ best_percents %>%
 
 ```{r}
 ranked_models <- all_models %>%
-  group_by(domain, Subject, model_type) %>%
+  group_by(domain, gameId, model_type) %>%
   # identify if any model beats null
   mutate(any_better = any(deltaBIC >= 3 & model_type != "null")) %>%
-  filter(
-    # if at least one model beats null, keep the best non-null
+  filter(# if at least one model beats null, keep the best non-null
     (any_better & model_type != "null" & deltaBIC == max(deltaBIC)) |
     # otherwise keep the null
-    (!any_better & model_type == "null")
-  ) %>%
+    (!any_better & model_type == "null")) %>%
   ungroup() %>%
   #collapse duplicate parameterizations within each model_type
-  group_by(domain, Subject, model_type) %>%
+  group_by(domain, gameId, model_type) %>%
   # keep only one representative per model_type
   slice_max(deltaBIC, n = 1, with_ties = FALSE) %>%  
   ungroup() %>%
   # rank
-  group_by(domain, Subject) %>%
+  group_by(domain, gameId) %>%
   arrange(desc(deltaBIC)) %>%
   mutate(rank = row_number()) %>%  # rank 1 = best, rank 2 = second best
   ungroup() %>%
   filter(rank <= 2) %>%  # keep only best and next-best
-  select(domain, Subject, rank, model_type, deltaBIC) %>%
-  pivot_wider(
-    names_from  = rank,
-    values_from = c(model_type, deltaBIC),
+  select(domain, gameId, rank, model_type, deltaBIC) %>%
+  pivot_wider(names_from  = rank, values_from = c(model_type, deltaBIC),
     names_glue  = "{.value}_rank{rank}",
-    values_fill = list(deltaBIC = NA_real_, model_type = NA_character_)
-  ) %>%
-  mutate(
-    deltaBIC_gap = deltaBIC_rank1 - deltaBIC_rank2,
+    values_fill = list(deltaBIC = NA_real_, model_type = NA_character_)) %>%
+  mutate(deltaBIC_gap = deltaBIC_rank1 - deltaBIC_rank2,
     evidence_strength = case_when(
       is.na(deltaBIC_rank2) ~ "null_only",
       deltaBIC_gap < 3      ~ "negligible",
       deltaBIC_gap < 7      ~ "moderate",
       deltaBIC_gap < 10     ~ "strong",
-      TRUE                  ~ "very_strong"
-    )
-  )
+      TRUE                  ~ "very_strong"))
 ```  
 ### plot
 ```{r}
@@ -624,10 +540,10 @@ ranked_models %>%
                                          "negligible (<3)",
                                          "moderate [3-6)", "strong [7-10)", 
                                          "very strong (>=10)")) %>%
-  # Step 1: count number of subjects per evidence_strength
+  # count number of subjects per evidence_strength
   group_by(domain, model_type_rank1, evidence_strength) %>%
   count(name = "n") %>%
-  # Step 2: compute proportions within each domain × model_type
+  # compute proportions within each domain × model_type
   group_by(domain, model_type_rank1) %>%
   mutate(prop = n / sum(n)) %>%
   ungroup() %>%
@@ -636,7 +552,7 @@ ranked_models %>%
                                  Foraging = "dynamic",
                                  Levy = "levy",
                                  `Random Walk` = "static")) %>%
-  # Step 3: plot proportions
+  # plot proportions
   ggplot(aes(x = model_type_rank1, y = prop, fill = evidence_strength)) +
   geom_col(position = "stack") +
   geom_text(aes(label = scales::percent(prop, accuracy = 1)),
@@ -665,41 +581,36 @@ ranked_models %>%
 ### best-fitting cluster-switch method
 
 ```{r}
-## what forms a cluster?
-best_models_per_subject %>% filter(model_type == "dynamic") %>%
+best_cluster_switch = best_models_per_subject %>% filter(model_type == "dynamic") %>%
   separate(Switch_Method, into = c("method", "p1", "p2", "p3"), sep = "_") %>%
   select(-c(p1,p2,p3)) %>% distinct() %>%
   count(domain, method, name = "n") %>%
   group_by(domain) %>%
-  mutate(
-    prop = n / sum(n)
-  ) %>%
-  ungroup() %>%
-ggplot(aes(x = domain, y = prop, fill = method)) +
-  geom_col(position = "dodge") +
-  scale_y_continuous(labels = scales::percent_format()) +
-  labs(
-    x = "Domain",
-    y = "Proportion of participants",
-    fill = "Method"
-  ) +
-  theme_few() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  mutate(prop = n / sum(n)) %>%
+  ungroup() 
+## table
+best_cluster_switch %>% select(-n) %>% 
+  mutate(prop = round(prop, 2)) %>%
+  pivot_wider(names_from = method, values_from = prop)%>%
+  select(domain, norms, simdrop, delta, multimodal, multimodaldelta)
+```
 
+#### lexical clusters
+```{r}
 best_dynamic_switch = best_models_per_subject %>% filter(model_type == "dynamic") %>%
-  group_by(domain, Subject) %>%
+  group_by(gameId, domain, Subject) %>%
   slice_max(order_by = BIC_corrected, n = 1, with_ties = FALSE) %>%
-  select(Subject, domain, Switch_Method, starts_with("beta_"))
+  select(gameId, Subject, domain, Switch_Method, starts_with("beta_"))
+
+all_switches <- read_forager_results(forager_main, "switch_results.csv") %>%
+  apply_domain_metadata()
 
 cluster_switch_maindata = all_switches %>% 
-  inner_join(
-    best_dynamic_switch %>% 
-      select(Subject, domain, Switch_Method), 
-    by = c("Subject", "domain", "Switch_Method")
-  ) %>%
-  group_by(domain, Subject, Switch_Method) %>% mutate(item = row_number())%>%
-  left_join(all_lexical %>%
-              group_by(Subject) %>% mutate(item = row_number())) %>%
+  inner_join(best_dynamic_switch %>% 
+      select(gameId, Subject, domain, Switch_Method), 
+    by = c("gameId", "Subject", "domain", "Switch_Method")) %>%
+  group_by(gameId, domain, Subject, Switch_Method) %>% mutate(item = row_number())%>%
+  left_join(all_lexical %>% group_by(gameId, Subject) %>% mutate(item = row_number())) %>%
   mutate(level = ifelse(Switch_Value == 1, "global", "local")) %>%
   filter(item !=1) %>%
   pivot_longer(names_to = "cue",
@@ -709,21 +620,18 @@ cluster_switch_maindata = all_switches %>%
 mean_cluster_switch_model <- cluster_switch_maindata %>% 
   group_by(domain, cue) %>% 
   nest() %>%
-  mutate(
-    model = map(data, ~ lmer(
-      behavior ~ level + (1 | Subject),
-      data = .x
-    )),
-    tidy_model = map(model, ~ tidy(.x, effects = "fixed"))  # includes p-values
-  ) %>%
+  mutate(model = map(data, ~ lmer(behavior ~ level + (1 | gameId),data = .x)),
+    tidy_model = map(model, ~ tidy(.x, effects = "fixed"))) %>%
   select(domain, cue, tidy_model) %>%
   unnest(tidy_model) %>% filter(term == "levellocal") %>%
-  mutate(p.value = round(p.value,3))
+  mutate(p.value = round(p.value,3)) %>%
+  mutate(domain   = factor(domain, levels = domain_levels))
 
 
 mean_cluster_switch_model %>%
   mutate(sig = p.value < 0.05,
-    cue = factor(cue,levels = c("Semantic_Similarity", "Phonological_Similarity", "Frequency_Value"))) %>%
+    cue = factor(cue,levels = c("Semantic_Similarity", 
+                                "Phonological_Similarity", "Frequency_Value"))) %>%
   mutate(cue = fct_recode(cue, 
                       `Semantic Similarity` = "Semantic_Similarity", 
                       `Phonological Similarity` = "Phonological_Similarity",
@@ -734,82 +642,26 @@ mean_cluster_switch_model %>%
   ggplot(aes(x = domain, y = estimate, color = domain)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
   geom_pointrange(
-    aes(
-      ymin = estimate - 1.96 * std.error,
-      ymax = estimate + 1.96 * std.error,
-      linetype = sig
-    ),
-    position = position_dodge(width = 0.4)
-  ) +
+    aes(ymin = estimate - 1.96 * std.error,ymax = estimate + 1.96 * std.error,linetype = sig),
+    position = position_dodge(width = 0.4)) +
   facet_wrap(~ cue, scales = "free_y") +
   scale_linetype_manual(values = c("dashed","solid")) +
   scale_color_paletteer_d("rcartocolor::Temps") +
   theme_few() +
-  labs(
-    x = "",
-    y = "Estimated difference between\nswitch vs. cluster trials",
-    linetype = "p < .05"
-  )+theme(legend.position = "none", 
-          #axis.text.x = element_text(angle = 45, hjust = 1),
+  labs(x = "", y = "Estimated difference between\nswitch vs. cluster trials", 
+       linetype = "p < .05")+
+  theme(legend.position = "none", 
           axis.text.x = element_blank(),
-          axis.ticks.x= element_blank()
-          )
+          axis.ticks.x= element_blank())
 
-ggsave("plots/dynamic_cluster_lexical.pdf", width = 6, height = 3)
+#ggsave("plots/dynamic_cluster_lexical.pdf", width = 6, height = 3)
 ```
-
-
-#### raw plot (not in paper yet)
-```{r}
-cluster_switch_maindata %>%
-  group_by(domain, cue, Subject, level) %>%
-  summarise(
-    mean_value = mean(behavior, na.rm = TRUE),
-    .groups = "drop"
-  )%>%
-  ggplot(aes(x = level, y = mean_value, fill = level)) +
-  geom_violin(trim = FALSE, alpha = 0.6) +
-  geom_boxplot(width = 0.15, outlier.shape = NA, alpha = 0.8) +
-  facet_wrap(domain ~ cue, scales = "free_y") +
-  scale_fill_manual(values = c("local" = "#4E79A7", "global" = "#E15759")) +
-  theme_few() +
-  labs(
-    x = "",
-    y = "Mean lexical value (per subject)"
-  )
-```
-
-
-### sem-phon correlation (not in paper)
-
-```{r}
-wide <- cluster_switch_maindata %>%
-  select(Subject, domain, Fluency_Item, item, Switch_Value, level, cue, behavior) %>%
-  pivot_wider(names_from = cue, values_from = behavior) %>%
-  filter(Switch_Value != 2)
-
-wide %>%
-  group_by(domain, Switch_Value) %>%
-  summarize(mean_phon = mean(Phonological_Similarity),
-            mean_sem = mean(Semantic_Similarity),
-            mean_freq = mean(Frequency_Value))
-
-model <- lmer(
-  Phonological_Similarity ~
-    Semantic_Similarity * Switch_Value * domain +
-    (1|Subject),
-  data = wide
-)
-car::Anova(model)
-```
-
 
 ## levy models
 
 #### levy parameter exploration
 
 ```{r}
-
 best_models_per_subject %>%
   filter(model_type == "levy") %>% 
   group_by(domain) %>%
@@ -821,24 +673,21 @@ mean_alpha = best_models_per_subject %>%
   group_by(domain) %>% 
   tidyboot_mean(alpha, nboot = 100, na.rm = TRUE)
 
+print(mean_alpha)
+
 best_models_per_subject %>%
   filter(model_type == "levy") %>% 
   ggplot(aes(x = domain, y = alpha, group = domain, fill = domain)) + 
   geom_violin(trim = FALSE, alpha = 0.6) +
-  geom_boxplot(
-    width = 0.06,
-    outlier.shape = NA,
-    alpha = 0.8
-  ) +
-  geom_point(data= mean_alpha, aes(x = domain, y = empirical_stat), size = 2,
-             color = "blue")+
+  geom_boxplot(width = 0.06,outlier.shape = NA,alpha = 0.8) +
+  geom_point(data= mean_alpha, aes(x = domain, y = empirical_stat), size = 2, color = "blue")+
   facet_wrap(~domain, scales = "free", nrow=1)+
   scale_fill_paletteer_d("rcartocolor::Temps") +
   theme_few()+theme(legend.position = "none", axis.text.x = element_blank(),
                     axis.ticks.x = element_blank())+
   labs(x="", y = "Levy exponent")
 
-ggsave("plots/levy_alpha.pdf" , width = 8, height = 2.5)
+#ggsave("plots/levy_alpha.pdf" , width = 8, height = 2.5)
 
 
 levy_correlations = best_models_per_subject %>%
@@ -846,98 +695,31 @@ levy_correlations = best_models_per_subject %>%
   pivot_longer(names_to="cue", cols = c(Semantic_Similarity_mean, Phonological_Similarity_mean,
                                         Frequency_Value_mean)) %>%
   group_by(domain, cue) %>%
-  dplyr::summarize(
-    r = cor(value, alpha, use = "complete.obs"),
+  dplyr::summarize(r = cor(value, alpha, use = "complete.obs"),
     p = round(cor.test(value, alpha)$p.value,3),
     n = sum(complete.cases(value, alpha)),
-    .groups = "drop"
-  ) %>%
+    .groups = "drop") %>%
   arrange(cue, desc(r))
 
-```
-
-#### levy alpha plot (not in paper)
-```{r}
-library(tidyverse)
-
-# Define binning schemes
-alpha_breaks <- seq(1, 5, by = 0.5)
-p_breaks <- seq(0, 1, by = 0.1)
-
-# Combine alpha and p into long format
-param_plot_data <- best_models_per_subject %>%
-    filter(model_type == "levy") %>%   # Exclude null-model subjects
-  select(domain, Subject, alpha, p) %>%
-  pivot_longer(cols = c(alpha, p), names_to = "parameter", values_to = "value") %>%
-  mutate(
-    bin = case_when(
-      parameter == "alpha" ~ cut(value, breaks = alpha_breaks, include.lowest = TRUE),
-      parameter == "p" ~ cut(value, breaks = p_breaks, include.lowest = TRUE)
-    )
-  ) %>%
-  group_by(parameter, domain, bin) %>%
-  summarise(n = n(), .groups = "drop_last") %>%
-  mutate(
-    prop = n / sum(n),
-    pct_label = if_else(prop > 0.05, paste0(round(prop * 100), "%"), NA_character_)
-  ) %>%
-  ungroup()
-
-# Plot both parameters with facets
-param_plot <- param_plot_data %>%
-  #filter(parameter == "p") %>%
-  ggplot(aes(x = domain, y = prop, fill = bin, label = pct_label)) +
-  geom_bar(stat = "identity", position = "fill") +
-  scale_y_continuous(labels = scales::percent) +
-  facet_wrap(~parameter, scales = "free_y") +
-  scale_fill_viridis_d(option = "cividis", direction = 1, begin = 0.2, end = 0.9)+
-  geom_text(
-      position = position_stack(vjust = 0.5),
-      size = 3,
-      color = "black",
-      fontface = "bold",
-      na.rm = TRUE
-    )+
-  labs(
-    x = "Domain",
-    y = "Proportion of Subjects",
-    fill = "Parameter Range",
-    title = "Distribution of Alpha and p Across Domains"
-  ) +
-  theme_minimal(base_size = 14) +
-  theme(
-    legend.position = "right",
-    axis.text.x = element_text(angle = 45, hjust = 1),
-    strip.text = element_text(face = "bold")
-  )
-
-param_plot
+print(levy_correlations)
 ```
 
 # Demographics
 ```{r}
 demos<-read.csv("../forager_semantigories/data/demographics.csv")
 # clean df
-demos_clean <- demos %>%filter(age>0)%>%
-  mutate(
-    gender_simple = case_when(
-      str_detect(str_to_lower(gender), "f") |
+demos_clean <- demos%>%
+  mutate(gender_simple = case_when(
+    str_detect(str_to_lower(gender), "f") |
       str_detect(str_to_lower(gender), "woman") ~ "Female",
-
       str_detect(str_to_lower(gender), "m") |
       str_detect(str_to_lower(gender), "man") ~ "Male",
-
       TRUE ~ "Other"),
-    race_simple = case_when(
-      # If more than one race listed (comma-separated)
-      str_detect(race, ",") ~ "More than One Race",
-      
-      # Handle missing or empty entries
+    race_simple = case_when(str_detect(race, ",") ~ "More than One Race",
       is.na(race) | str_trim(race) == "" ~ NA_character_,
-      
-      # Otherwise keep the single race as-is
       TRUE ~ race))
 
+N <- length(unique(demos_clean$gameId))
 # gender
 gender_summary <- demos_clean %>%
   count(gender_simple) %>%
@@ -945,8 +727,8 @@ gender_summary <- demos_clean %>%
 
 # age
 avg_age <- demos_clean %>%
-  summarise(
-    mean_age = mean(age, na.rm = TRUE),
+  filter(age>0) %>% # NOTE: excludes one participant who typed -74
+  summarise(mean_age = mean(age, na.rm = TRUE),
     sd_age   = sd(age, na.rm = TRUE),
     min_age  = min(age, na.rm = TRUE),
     max_age  = max(age, na.rm = TRUE))
@@ -970,8 +752,10 @@ english_summary <- demos_clean %>%
 avg_AOA_age <- demos_clean %>%
   mutate(ageOfEnglishLearning = ifelse(nativeEnglishSpeaker,0,ageOfEnglishLearning)) %>%
   group_by(nativeEnglishSpeaker) %>%
-  summarise(mean_AOA_age = mean(ageOfEnglishLearning, na.rm = TRUE),sd_AOA=sd(ageOfEnglishLearning,na.rm = TRUE))
+  summarise(mean_AOA_age = mean(ageOfEnglishLearning, na.rm =TRUE),
+            sd_AOA=sd(ageOfEnglishLearning,na.rm = TRUE))
 
+print(N)
 print(avg_age)
 edu_summary
 gender_summary
@@ -979,7 +763,6 @@ race_summary
 english_summary
 print(avg_AOA_age)
 ```
-
 # Supplemental: Word Stem Analyses
 ```{r}
 #First process cleaned fluency lists in morphemes.py
@@ -993,50 +776,57 @@ morphemes <- purrr::map_dfr(domains, \(d) {
   rename(Subject = SID)
 
 #link fluency counts
-just_fluency<-all_items %>%select(Subject,domain,fluency_score)
+just_fluency<-all_items %>%select(gameId, Subject,domain,fluency_score)
+
 word_stems_df <- morphemes%>%
-  mutate(
-    PhonSim_stripped = if_else(
-      is.na(PhonSim_stripped) | PhonSim_stripped == 0,
-      0.0001,PhonSim_stripped),
-      PhonSim_original = if_else(PhonSim_original == 0,
-      0.0001,PhonSim_original)) %>% 
   #set floor & set phonsim_stripped to floor for pairs where one entry is 
   #completely embedded in the other
+  mutate(PhonSim_stripped = if_else(
+      is.na(PhonSim_stripped) | PhonSim_stripped == 0, 0.0001,PhonSim_stripped),
+      PhonSim_original = if_else(PhonSim_original == 0,0.0001,PhonSim_original)) %>% 
   left_join(just_fluency,by=c("Subject","domain"))%>%
-  group_by(Subject,domain,fluency_score)%>%
-  summarise(
-    mean_Phon_Sim_Original=mean(PhonSim_original),
-    mean_Phon_Sim_Stripped=mean(PhonSim_stripped))
+  group_by(gameId, Subject,domain,fluency_score)%>%
+  summarise(mean_Phon_Sim_Original=mean(PhonSim_original),
+            mean_Phon_Sim_Stripped=mean(PhonSim_stripped)) %>%
+  filter(Subject != "990d04f5-bf7b-41c1-a61c-737e68f1cf48") %>%
+  mutate(domain   = factor(domain, levels = domain_levels))
+```
 
 
-# Does average phon sim differ across domains when excluding shared morphemes, fluency score as a covariate
-lexical_results_no_stems <- lm(data=word_stems_df,mean_Phon_Sim_Stripped~ domain+fluency_score)
+## Does average phon sim differ across domains when excluding shared morphemes, fluency score as a covariate
+
+```{r}
+lexical_results_no_stems <- lmer(data=word_stems_df,
+                                 mean_Phon_Sim_Stripped~ domain+fluency_score + (1|gameId))
 summary(lexical_results_no_stems)
 emmeans(lexical_results_no_stems,pairwise~domain)
+```
 
-# When excluding shared morphemes, does phon similarity predict fluency across domains
-lexical_fluency_no_stems <- lm(data=word_stems_df,fluency_score~ mean_Phon_Sim_Stripped*domain)
-summary(lexical_fluency_no_stems)
-    
-#slopes
-domain_slopes <- emtrends(
-  lexical_fluency_no_stems,
-  ~ domain,
-  var = "mean_Phon_Sim_Stripped") %>%
-  summary(infer = c(TRUE, TRUE)) %>%
-  as.data.frame() %>%mutate(
-  p.value = formatC(p.value, format = "f", digits = 4))
+## When excluding shared morphemes, does phon similarity predict fluency across domains
 
-domain_slopes
+```{r}
+
+domain_models_nostems <- word_stems_df %>%
+  group_by(domain) %>%
+  nest() %>%
+  mutate(model = map(data, ~ lm(fluency_score ~ mean_Phon_Sim_Stripped, data = .x)),
+         tidy = map(model, broom::tidy))
+
+coef_table_nostems <- domain_models_nostems %>%
+  select(domain, tidy) %>%
+  unnest(tidy) %>%
+  filter(term == "mean_Phon_Sim_Stripped") %>%
+  select(domain, estimate,std.error,statistic,p.value) %>%
+  group_by(domain) %>%
+  mutate(p.fdr = round(p.adjust(p.value, method = "fdr"),3)) %>%
+  ungroup()
+
 ```
 
 ## Word Stem Plots
 
+###Stripped vs original phon sim plot
 ```{r}
-#Stripped vs original phon sim plot
-
-library(ggpattern)
 domain_lvls <- c("Animals","Occupations","Beach","Classroom","Burning Home","Excuses")
 dom_cols <- paletteer::paletteer_d("rcartocolor::Temps", n = length(domain_lvls)) %>%
   as.character()
@@ -1045,81 +835,67 @@ names(dom_cols) <- domain_lvls
 lexical_raw_plot_paired <- word_stems_df %>%
   mutate(domain = factor(domain, levels = domain_lvls)) %>%
   select(domain, mean_Phon_Sim_Original, mean_Phon_Sim_Stripped) %>%
-  pivot_longer(
-    cols = c(mean_Phon_Sim_Original, mean_Phon_Sim_Stripped),
-    names_to = "measure",
-    values_to = "value"
-  ) %>%
-  mutate(
-    measure = recode(
-      measure,
+  pivot_longer(cols = c(mean_Phon_Sim_Original, mean_Phon_Sim_Stripped),
+    names_to = "measure", values_to = "value") %>%
+  mutate(measure = recode(measure,
       mean_Phon_Sim_Original = "Original",
-      mean_Phon_Sim_Stripped = "Stripped"
-    ),
-    measure = factor(measure, levels = c("Original","Stripped"))
-  ) %>%
+      mean_Phon_Sim_Stripped = "Stripped"),
+    measure = factor(measure, levels = c("Original","Stripped"))) %>%
   group_by(domain, measure) %>%
   tidyboot_mean(value, nboot = 100, na.rm = TRUE) %>%
-  ggplot(aes(
-    x = domain, y = empirical_stat,
-    fill = domain,                    # domain colors
-    pattern = measure                 # Original vs Stripped patterns
-  )) +
-  geom_col_pattern(
-    position = position_dodge(width = 0.8),
-    width = 0.7,
-    colour = "black",
-    pattern_fill = "darkslategray",
-    pattern_colour = "darkslategray",
-    pattern_density = 0.25,
-    pattern_spacing = 0.03,
-    pattern_key_scale_factor = 0.6
-  ) +
-  geom_errorbar(
-    aes(ymin = ci_lower, ymax = ci_upper),
-    position = position_dodge(width = 0.8),
-    width = 0.12
-  ) +
+  ggplot(aes(x = domain, y = empirical_stat, fill = domain, pattern = measure)) +
+  geom_col_pattern(position = position_dodge(width = 0.8),
+    width = 0.7,colour = "black", pattern_fill = "darkslategray", 
+    pattern_colour = "darkslategray", pattern_density = 0.25,
+    pattern_spacing = 0.03,pattern_key_scale_factor = 0.6) +
+  geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), 
+                position = position_dodge(width = 0.8),width = 0.12) +
   scale_fill_manual(values = dom_cols, drop = FALSE) +
   scale_pattern_manual(values = c(Original = "none", Stripped = "stripe")) +
   labs(y = "Mean Phonological Similarity", x = "", fill = "Domain", pattern = "") +
-  theme_few() +  theme(  axis.text.x = element_text(angle = 46, hjust = 1), legend.position = "top")
+  theme_few() + theme(axis.text.x = element_text(angle = 46, hjust = 1), legend.position = "top")
+```
 
-
-#predicting fluency score
+### fluency prediction plot
+```{r}
+# create prediction grids
 pred_grid <- word_stems_df %>%
   group_by(domain) %>%
-  summarise(
-    mean_Phon_Sim_Stripped = seq(min(mean_Phon_Sim_Stripped, na.rm = TRUE),
-                        max(mean_Phon_Sim_Stripped, na.rm = TRUE),
-                        length.out = 50),
-    .groups = "drop")
+  reframe(mean_Phon_Sim_Stripped = seq(min(mean_Phon_Sim_Stripped, na.rm = TRUE),
+                                       max(mean_Phon_Sim_Stripped, na.rm = TRUE), 
+                                       length.out = 50))
 
-p <- predict(lexical_fluency_no_stems, newdata = pred_grid, se.fit = TRUE)
+# generate predictions for each domain-specific model
+predictions <- domain_models_nostems %>%
+  select(domain, model) %>%
+  left_join(pred_grid, by = "domain") %>%
+  nest(data = c(mean_Phon_Sim_Stripped)) %>%
+  mutate(preds = map2(model, data, ~ {
+    p <- predict(.x, newdata = .y, se.fit = TRUE) 
+    .y %>%
+        mutate(fit   = p$fit,se    = p$se.fit, 
+               lower = fit - 1.96 * se, upper = fit + 1.96 * se)})) %>%
+  select(domain, preds) %>%
+  unnest(preds)
 
-predictions <- pred_grid %>% mutate(fit   = p$fit,
-    se    = p$se.fit,
-    lower = fit - 1.96 * se,
-    upper = fit + 1.96 * se)
-
-lexical_fluency_plot_no_stems <- ggplot(predictions%>%mutate(
-    domain = factor(domain, levels = c(
-      "Animals", "Occupations", "Beach", "Classroom", "Burning Home","Excuses"
-    ))
-  ), aes(x = mean_Phon_Sim_Stripped, y = fit, color = domain)) +
-  geom_line() +
-  geom_ribbon(aes(ymin = lower, ymax = upper, fill = domain), alpha = 0.2, color = NA) +
+# plot
+lexical_fluency_plot_no_stems <- ggplot(
+  predictions %>%
+    mutate(domain = factor(domain,levels = domain_levels)),
+  aes(x = mean_Phon_Sim_Stripped, y = fit, color = domain)) +
+  geom_line(size = 1) +
+  geom_ribbon(aes(ymin = lower, ymax = upper, fill = domain),alpha = 0.2,color = NA) +
   theme_few() +
   labs(
     x = "Stripped Phonological Similarity",
     y = "Predicted Fluency Score",
     color = "Domain",
-    fill = "Domain",
-    title = ""
+    fill = "Domain"
   ) +
   scale_color_paletteer_d("rcartocolor::Temps", drop = FALSE) +
   scale_fill_paletteer_d("rcartocolor::Temps", drop = FALSE) +
-  theme(legend.position="top",
+  theme(
+    legend.position = "top",
     axis.text.x = element_text(angle = 0),
     strip.text.x = element_text(size = rel(1.2))
   )
@@ -1401,18 +1177,37 @@ ggsave("plots/coverage_example.pdf", width = 10, height = 6)
 # Note 
 # gameid = overall participant id 
 # fluencyid = specific list id / "Subject" in other files
-game_ids<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/fluency.csv") %>% 
-  select (gameId, fluencyId) %>%unique() %>% rename(Subject = fluencyId)
+game_ids<-read.csv("../forager_semantigories/data/data_6_13_25/fluency.csv") %>% 
+  select (gameId, fluencyId, domain) %>%unique() %>% rename(Subject = fluencyId)
 
-all_games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%
+all_games<-read.csv("../forager_semantigories/data/data_6_13_25/games.csv")%>%
   rename("gameId"="id")%>%select(gameId,userId)
 
 ### Join with all_items
 
-demos<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/demographics.csv")%>%
+demos<-read.csv("../forager_semantigories/data/data_6_13_25/demographics.csv")%>%
   left_join(all_games)%>%
   left_join(all_items %>% left_join(game_ids) %>% select(domain, Subject, gameId))%>%
-  filter(!is.na(Subject)) %>%
+  filter(!is.na(Subject))# %>%
   select(-c(Subject,domain)) %>% unique()
+  
+  
+  game_ids<-read.csv("../forager_semantigories/data/data_6_13_25/fluency.csv") %>%
+  select (gameId, fluencyId, domain) %>%unique() %>% rename(Subject = fluencyId) %>%
+  filter(gameId %in% demos$gameId) %>%
+  mutate(
+    domain = recode(
+      domain,
+      "animals" = "Animals",
+      "Things at the beach" = "Beach",
+      "Things in a classroom" = "Classroom",
+      "Excuses for being late" = "Excuses",
+      "Things you rescue from a burning house" = "Burning Home",
+      "occupations" = "Occupations"
+    ))
+# 
+# all_games<-read.csv("../forager_semantigories/data/semantigories_data_6_13_25/games.csv")%>%
+#   rename("gameId"="id")%>%select(gameId,userId)
+
 ```
 
