@@ -2,7 +2,9 @@
 .Rhistory
 .Rapp.history
 **.DS_Store
-forager_semantigories/
+forager_semantigories/forager
+forager_semantigories/data/lexical_data
+forager_semantigories/output
 # Session Data files
 .RData
 .RDataTmp
@@ -48,3 +50,5 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+.Rproj.user
+.positai
